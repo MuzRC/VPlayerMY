@@ -106,6 +106,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -188,11 +189,10 @@ fun PlayerScreen(
 
     var sheetTab by remember { mutableStateOf<PlayerSheetTab?>(null) }
     var gestureHud by remember { mutableStateOf<GestureHudState?>(null) }
-    var doubleTapBadge by remember { mutableStateOf<Pair<Boolean, Int>?>(null) } // isForward to seconds
+    var doubleTapBadge by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
-    // Simpan kecerahan & orientasi asal untuk dipulihkan semasa keluar skrin
     val initialBrightness = remember { activity?.window?.attributes?.screenBrightness ?: -1f }
     var activeBrightness by remember { mutableFloatStateOf(initialBrightness) }
 
@@ -202,7 +202,6 @@ fun PlayerScreen(
     val msgSwitchingSw = stringResource(R.string.decoder_switching_sw)
     val msgSwitchingHw = stringResource(R.string.decoder_switching_hw)
 
-    // Bina semula ExoPlayer apabila mod penyahkod (AUTO_HW / FORCE_SW) berubah
     val exoPlayer = remember(decoderPreference) {
         val renderersFactory = PlayerEngineHelper.createRenderersFactory(context, decoderPreference)
         val audioAttributes = AudioAttributes.Builder()
@@ -218,15 +217,12 @@ fun PlayerScreen(
     }
 
     val latestPlayer by rememberUpdatedState(exoPlayer)
-    val latestPositionMs by rememberUpdatedState(positionMs)
-    val latestDurationMs by rememberUpdatedState(durationMs)
     val latestInPip by rememberUpdatedState(isInPipMode)
     val latestIsLocked by rememberUpdatedState(isLocked)
     val latestIsPlaying by rememberUpdatedState(isPlaying)
     val latestDecoderInfo by rememberUpdatedState(decoderInfo)
     val latestSheetOpen by rememberUpdatedState(sheetTab != null)
 
-    // Pemilih fail sarikata luaran (SRT / VTT) melalui SAF
     val openSubtitleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -252,7 +248,6 @@ fun PlayerScreen(
         }
     }
 
-    // Dengar peristiwa ExoPlayer & Analytics untuk status HW/SW dan ralat tanpa crash
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
@@ -295,6 +290,79 @@ fun PlayerScreen(
                 }
                 subtitleTracks = PlayerEngineHelper.extractTracks(tracks, C.TRACK_TYPE_TEXT) { idx ->
                     context.getString(R.string.track_default_subtitle, idx)
+                }
+
+                // Isi maklumat format video & audio terus daripada metadata trek (termasuk PCM AudioSink)
+                var hasAnyVideoTrack = false
+                var hasSupportedVideoTrack = false
+                var detectedVideoFormat: Format? = null
+                var detectedAudioFormat: Format? = null
+                var isSelectedRawPcmAudio = false
+
+                for (group in tracks.groups) {
+                    when (group.type) {
+                        C.TRACK_TYPE_VIDEO -> {
+                            for (i in 0 until group.length) {
+                                hasAnyVideoTrack = true
+                                val fmt = group.getTrackFormat(i)
+                                if (detectedVideoFormat == null || group.isTrackSelected(i)) {
+                                    detectedVideoFormat = fmt
+                                }
+                                if (group.isTrackSupported(i)) {
+                                    hasSupportedVideoTrack = true
+                                }
+                            }
+                        }
+                        C.TRACK_TYPE_AUDIO -> {
+                            for (i in 0 until group.length) {
+                                val fmt = group.getTrackFormat(i)
+                                if (detectedAudioFormat == null || group.isTrackSelected(i)) {
+                                    detectedAudioFormat = fmt
+                                }
+                                if (group.isTrackSelected(i) &&
+                                    fmt.sampleMimeType.equals(MimeTypes.AUDIO_RAW, ignoreCase = true)
+                                ) {
+                                    isSelectedRawPcmAudio = true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                viewModel.updateDecoderInfo { info ->
+                    var next = info
+                    val vFmt = detectedVideoFormat
+                    if (vFmt != null) {
+                        if (next.videoFormatSummary.isBlank()) {
+                            next = next.copy(videoFormatSummary = PlayerEngineHelper.buildVideoFormatSummary(vFmt))
+                        }
+                        if (next.videoWidth <= 0 && vFmt.width > 0 && vFmt.height > 0) {
+                            next = next.copy(videoWidth = vFmt.width, videoHeight = vFmt.height)
+                        }
+                    }
+                    val aFmt = detectedAudioFormat
+                    if (aFmt != null && next.audioFormatSummary.isBlank()) {
+                        next = next.copy(audioFormatSummary = PlayerEngineHelper.buildAudioFormatSummary(aFmt))
+                    }
+                    if (isSelectedRawPcmAudio && next.audioDecoderName.isBlank()) {
+                        next = next.copy(
+                            audioDecoderName = "PCM (AudioSink)",
+                            isAudioSoftware = false
+                        )
+                    }
+                    next
+                }
+
+                // Elakkan skrin senyap di 00:00 jika fail menggunakan codec video tanpa penyahkod
+                if (hasAnyVideoTrack && !hasSupportedVideoTrack) {
+                    val mimeDesc = detectedVideoFormat?.let {
+                        PlayerEngineHelper.buildVideoFormatSummary(it).ifBlank { it.sampleMimeType.orEmpty() }
+                    }.orEmpty().ifBlank { "unknown" }
+                    isBuffering = false
+                    viewModel.reportError(
+                        codeName = "UNSUPPORTED_VIDEO_CODEC",
+                        message = context.getString(R.string.player_error_unsupported_codec, mimeDesc)
+                    )
                 }
             }
 
@@ -386,7 +454,6 @@ fun PlayerScreen(
         }
     }
 
-    // Sediakan MediaItem apabila video aktif, enjin penyahkod, atau sarikata luaran berubah
     LaunchedEffect(currentVideo?.uri, exoPlayer, externalSubtitle?.uri) {
         val video = currentVideo ?: return@LaunchedEffect
         val mediaItemBuilder = MediaItem.Builder()
@@ -409,14 +476,12 @@ fun PlayerScreen(
         exoPlayer.playWhenReady = pendingResumeMs == null
     }
 
-    // Sekat main balik sementara dialog "Sambung / Mula Semula" dipaparkan
     LaunchedEffect(pendingResumeMs) {
         if (pendingResumeMs != null) {
             exoPlayer.playWhenReady = false
         }
     }
 
-    // Laras gaya dan saiz sarikata pada SubtitleView
     LaunchedEffect(playerViewRef, subtitleSizeSp, subtitleBgStyle) {
         playerViewRef?.subtitleView?.apply {
             setApplyEmbeddedStyles(false)
@@ -425,17 +490,14 @@ fun PlayerScreen(
         }
     }
 
-    // Laras nisbah aspek (Fit / Fill / Zoom)
     LaunchedEffect(playerViewRef, aspectMode) {
         playerViewRef?.resizeMode = aspectMode.resizeMode
     }
 
-    // Laras kelajuan main balik
     LaunchedEffect(exoPlayer, playbackSpeed) {
         exoPlayer.setPlaybackSpeed(playbackSpeed)
     }
 
-    // Orientasi skrin & immersive system bars
     LaunchedEffect(orientationMode) {
         activity?.requestedOrientation = orientationMode.requestedOrientation
     }
@@ -458,7 +520,6 @@ fun PlayerScreen(
         }
     }
 
-    // Jeda apabila aplikasi ke latar (melainkan dalam mod PiP) & simpan posisi
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -476,7 +537,6 @@ fun PlayerScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Kemas kini posisi UI HANYA semasa kawalan kelihatan (minimum recomposition SurfaceView)
     LaunchedEffect(controlsVisible, isPlaying, isUserDraggingSeek, exoPlayer) {
         while (controlsVisible && !isInPipMode) {
             if (!isUserDraggingSeek) {
@@ -487,7 +547,6 @@ fun PlayerScreen(
         }
     }
 
-    // Simpan posisi tontonan ke Room DB secara senyap setiap 5 saat semasa sedang main
     LaunchedEffect(isPlaying, currentVideo?.uri, exoPlayer) {
         while (isPlaying) {
             delay(5_000L)
@@ -495,7 +554,6 @@ fun PlayerScreen(
         }
     }
 
-    // Sorok kawalan automatik selepas ~3 saat tanpa sentuhan
     LaunchedEffect(controlsVisible, isPlaying, controlsTouchTick, sheetTab, isLocked) {
         if (controlsVisible && isPlaying && !isLocked && sheetTab == null && errorState == null) {
             delay(3_200L)
@@ -503,7 +561,6 @@ fun PlayerScreen(
         }
     }
 
-    // Sorok ikon buka kunci automatik selepas ~3 saat
     LaunchedEffect(showUnlockButton, isLocked) {
         if (showUnlockButton && isLocked) {
             delay(3_000L)
@@ -511,7 +568,6 @@ fun PlayerScreen(
         }
     }
 
-    // Sorok lencana double-tap selepas seketika
     LaunchedEffect(doubleTapBadge) {
         if (doubleTapBadge != null) {
             delay(750L)
@@ -570,7 +626,6 @@ fun PlayerScreen(
             .background(Color.Black)
             .onSizeChanged { containerSize = it }
     ) {
-        // Lapisan 1: SurfaceView stabil (tiada kawalan berat di dalamnya)
         AndroidView(
             factory = { ctx ->
                 (LayoutInflater.from(ctx).inflate(R.layout.view_player_surface, null) as PlayerView).apply {
@@ -597,7 +652,6 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Lapisan 2: Gesture (hanya aktif apabila bukan PiP & tiada ralat)
         if (!isInPipMode && errorState == null) {
             val edgeMarginPx = with(density) { 36.dp.toPx() }
             val jumpSeconds = viewModel.doubleTapSeekSeconds
@@ -647,7 +701,6 @@ fun PlayerScreen(
                             val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
                             val heightPx = containerSize.height.toFloat().coerceAtLeast(1f)
 
-                            // Abaikan sentuhan di tepi sistem (elak ganggu navigasi/status bar)
                             if (down.position.y < edgeMarginPx ||
                                 down.position.y > heightPx - edgeMarginPx ||
                                 down.position.x < edgeMarginPx * 0.6f ||
@@ -700,7 +753,6 @@ fun PlayerScreen(
                                     ActiveDragAxis.HORIZONTAL_SEEK -> {
                                         if (totalDurMs > 0L) {
                                             change.consume()
-                                            // Leret penuh skrin ~90 saat (halus & konsisten)
                                             val maxSpanMs = minOf(totalDurMs, 90_000L).coerceAtLeast(15_000L)
                                             val deltaMs = ((accumDx / widthPx) * maxSpanMs).toLong()
                                             seekTargetMs = (startPosMs + deltaMs).coerceIn(0L, totalDurMs)
@@ -732,7 +784,6 @@ fun PlayerScreen(
             )
         }
 
-        // Penunjuk buffering ringan
         if (isBuffering && errorState == null && !isInPipMode) {
             CircularProgressIndicator(
                 color = MaterialTheme.colorScheme.primary,
@@ -742,7 +793,6 @@ fun PlayerScreen(
             )
         }
 
-        // Lencana Double-Tap Undur / Maju
         AnimatedVisibility(
             visible = doubleTapBadge != null && !isInPipMode,
             enter = fadeIn(),
@@ -781,7 +831,6 @@ fun PlayerScreen(
             }
         }
 
-        // Paparan HUD Gesture (Kecerahan / Bunyi / Seek Langsung)
         gestureHud?.let { hud ->
             if (!isInPipMode) {
                 GestureOverlayHud(
@@ -791,7 +840,6 @@ fun PlayerScreen(
             }
         }
 
-        // Lapisan 3: Mod Terkunci (hanya ikon kecil buka kunci apabila disentuh)
         if (isLocked && !isInPipMode && errorState == null) {
             AnimatedVisibility(
                 visible = showUnlockButton,
@@ -833,7 +881,6 @@ fun PlayerScreen(
             }
         }
 
-        // Lapisan 4: Kawalan Pemain Penuh (disembunyikan dalam PiP / Kunci / Ralat)
         AnimatedVisibility(
             visible = controlsVisible && !isLocked && !isInPipMode && errorState == null,
             enter = fadeIn(),
@@ -841,7 +888,6 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Scrim Atas
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -854,7 +900,6 @@ fun PlayerScreen(
                         )
                 )
 
-                // Scrim Bawah
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -867,7 +912,6 @@ fun PlayerScreen(
                         )
                 )
 
-                // Bar Atas
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -944,7 +988,6 @@ fun PlayerScreen(
                     }
                 }
 
-                // Kawalan Tengah
                 Row(
                     modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1039,7 +1082,6 @@ fun PlayerScreen(
                     }
                 }
 
-                // Bar Bawah
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1159,7 +1201,6 @@ fun PlayerScreen(
             }
         }
 
-        // Lapisan Ralat Tanpa Crash
         errorState?.let { err ->
             if (!isInPipMode) {
                 PlayerErrorOverlay(
@@ -1181,7 +1222,6 @@ fun PlayerScreen(
         }
     }
 
-    // Dialog Resume (jika mod Tetapan = ASK_FIRST)
     pendingResumeMs?.let { posMs ->
         if (!isInPipMode) {
             ResumePromptDialog(
@@ -1200,7 +1240,6 @@ fun PlayerScreen(
         }
     }
 
-    // Helaian Bawah (Audio / Sarikata / Kelajuan / Penyahkod & Info Codec)
     sheetTab?.let { activeTab ->
         PlayerOptionsBottomSheet(
             initialTab = activeTab,

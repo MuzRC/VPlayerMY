@@ -15,6 +15,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import com.muzrc.vplayermy.core.prefs.DecoderPreference
@@ -83,21 +84,43 @@ object PlayerEngineHelper {
     fun createRenderersFactory(
         context: Context,
         decoderPreference: DecoderPreference
-    ): DefaultRenderersFactory {
+    ): RenderersFactory {
         val extensionMode = when (decoderPreference) {
             DecoderPreference.AUTO_HW_FIRST -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
             DecoderPreference.FORCE_SW -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
         }
-        return NextRenderersFactory(context).apply {
+        val delegate = NextRenderersFactory(context).apply {
             setExtensionRendererMode(extensionMode)
             setEnableDecoderFallback(true)
+        }
+        // Bungkus menggunakan komposisi supaya selamat walaupun NextRenderersFactory bersifat final
+        return RenderersFactory {
+            eventHandler,
+            videoRendererEventListener,
+            audioRendererEventListener,
+            textRendererOutput,
+            metadataRendererOutput ->
+            val baseRenderers = delegate.createRenderers(
+                eventHandler,
+                videoRendererEventListener,
+                audioRendererEventListener,
+                textRendererOutput,
+                metadataRendererOutput
+            )
+            val mjpegRenderer = MjpegVideoRenderer(eventHandler, videoRendererEventListener)
+            baseRenderers + mjpegRenderer
         }
     }
 
     fun isDecoderSoftware(decoderName: String): Boolean {
         val lower = decoderName.lowercase(Locale.US)
         if (lower.isBlank()) return false
-        if (lower.contains("ffmpeg") || lower.contains("dav1d") || lower.contains("libvpx") || lower.contains("libopus")) {
+        if (lower.contains("ffmpeg") ||
+            lower.contains("mjpeg") ||
+            lower.contains("dav1d") ||
+            lower.contains("libvpx") ||
+            lower.contains("libopus")
+        ) {
             return true
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -141,7 +164,12 @@ object PlayerEngineHelper {
         val parts = mutableListOf<String>()
         val mime = format.sampleMimeType
         if (!mime.isNullOrBlank()) {
-            parts.add(mime.substringAfter('/').uppercase(Locale.US))
+            val codecName = if (mime.equals(MimeTypes.AUDIO_RAW, ignoreCase = true)) {
+                "PCM"
+            } else {
+                mime.substringAfter('/').uppercase(Locale.US)
+            }
+            parts.add(codecName)
         }
         if (format.channelCount > 0) {
             val ch = when (format.channelCount) {

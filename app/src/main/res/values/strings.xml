@@ -176,6 +176,7 @@
     <string name="resume_dialog_restart">Start Over</string>
     <string name="player_error_title">Playback Error</string>
     <string name="player_error_body">Failed to play this video with the current decoder.</string>
+    <string name="player_error_unsupported_codec">No video decoder available for format: %1$s</string>
     <string name="player_error_try_sw">Try Software Mode (SW)</string>
     <string name="player_error_retry">Retry</string>
     <string name="player_error_open_external">Open in External Player</string>

@@ -176,6 +176,7 @@
     <string name="resume_dialog_restart">Mula Semula</string>
     <string name="player_error_title">Ralat Main Balik</string>
     <string name="player_error_body">Gagal memainkan video ini menggunakan penyahkod semasa.</string>
+    <string name="player_error_unsupported_codec">Tiada penyahkod video tersedia untuk format: %1$s</string>
     <string name="player_error_try_sw">Cuba Mod Perisian (SW)</string>
     <string name="player_error_retry">Cuba Semula</string>
     <string name="player_error_open_external">Buka Dengan Pemain Luar</string>

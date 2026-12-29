@@ -21,7 +21,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Nama Aplikasi      : VPlayerMY
 - Repositori GitHub  : https://github.com/MuzRC/VPlayerMY
 - Package ID         : com.muzrc.vplayermy (Disahkan)
-- Susunan Teknologi  : Kotlin 2.0.21 + Jetpack Compose (BOM 2024.12.01) + Material 3 + Media3 1.7.1 + NextLib FFmpeg (nextlib-media3ext 1.7.1-0.9.0) + SurfaceView + Room 2.6.1 + Coil Video 2.7.0
+- Susunan Teknologi  : Kotlin 2.0.21 + Jetpack Compose (BOM 2024.12.01) + Material 3 + Media3 1.7.1 + NextLib FFmpeg (nextlib-media3ext 1.7.1-0.9.0) + MjpegVideoRenderer (AVI/MJPEG natif) + SurfaceView + Room 2.6.1 + Coil Video 2.7.0
 - Sasaran SDK        : minSdk = 26 (Android 8.0 Oreo), compileSdk = 35, targetSdk = 35
 - Strategi ABI       : Split APK (arm64-v8a + armeabi-v7a) (Disahkan)
 - Bahasa UI          : Dwibahasa penuh (Bahasa Melayu lalai + English + Ikut Sistem) (Disahkan)
@@ -62,6 +62,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               │   │   ├── MediaPermissionHelper.kt
 │           │               │   │   └── MediaStoreScanner.kt
 │           │               │   ├── player
+│           │               │   │   ├── MjpegVideoRenderer.kt
 │           │               │   │   ├── PipController.kt
 │           │               │   │   └── PlayerEngineHelper.kt
 │           │               │   ├── prefs
@@ -133,7 +134,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 ├── handoff.txt
 └── settings.gradle.kts
 
-41 directories, 55 files
+41 directories, 56 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -142,14 +143,13 @@ HANDOFF AI - PROJEK VPLAYERMY
 [REKOD PERUBAHAN STRUKTUR FAIL (PERATURAN #9)]
 ====================================================================
 - Fasa 0 (2026-12-29):
-  * [DITAMBAH] .github/workflows/build-apk.yml
-  * [DITAMBAH] handoff.txt
+  * [DITAMBAH] .github/workflows/build-apk.yml, handoff.txt
 - Fasa 1 (2026-12-29):
-  * [DITAMBAH] settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, app/build.gradle.kts, app/proguard-rules.pro, AndroidManifest.xml, res/xml/file_paths.xml, sumber warna/tema/ikon/teks, VPlayerApp.kt, MainActivity.kt, LocaleHelper.kt, AppPreferences.kt, ui/theme/*
+  * [DITAMBAH] Rangka asas Gradle, Manifest, sumber ikon/tema/dwibahasa, VPlayerApp, MainActivity, LocaleHelper, AppPreferences, ui/theme/*
   * [DIUBAH]   handoff.txt
 - Fasa 2 (2026-12-29):
   * [DIUBAH]   AndroidManifest.xml, AppPreferences.kt, VPlayerApp.kt, MainActivity.kt, strings.xml (EN & MS), handoff.txt
-  * [DITAMBAH] Room DB (VideoEntities, VideoDao, VPlayerDatabase), VideoModels, VideoRepository, FormatUtils, MediaPermissionHelper, MediaStoreScanner, komponen UI, VPlayerNavGraph, FoldersScreen/VM, VideoListScreen/VM, PlayerPlaceholderScreen, SettingsScreen
+  * [DITAMBAH] Room DB, VideoModels, VideoRepository, FormatUtils, MediaPermissionHelper, MediaStoreScanner, komponen UI, VPlayerNavGraph, FoldersScreen/VM, VideoListScreen/VM, PlayerPlaceholderScreen, SettingsScreen
 - Hotfix Workflow CI #1 & #2 (2026-12-29):
   * [DIUBAH]   .github/workflows/build-apk.yml, handoff.txt
 - Fasa 3 (2026-12-29):
@@ -157,21 +157,18 @@ HANDOFF AI - PROJEK VPLAYERMY
   * [DITAMBAH] view_player_surface.xml, PipController.kt, PlayerEngineHelper.kt, PlayerViewModel.kt, PlayerSheetsAndDialogs.kt, PlayerScreen.kt
   * [DIPADAM]  PlayerPlaceholderScreen.kt
 - Hotfix Dependensi Fasa 3 (2026-12-29):
-  * [DIUBAH]   gradle/libs.versions.toml (media3 1.7.1, nextlib 1.7.1-0.9.0), settings.gradle.kts (hadkan JitPack ke com.github.*), handoff.txt
+  * [DIUBAH]   gradle/libs.versions.toml (media3 1.7.1, nextlib 1.7.1-0.9.0), settings.gradle.kts, handoff.txt
 - Fasa 4 (2026-12-29):
-  * [DIUBAH]   app/src/main/AndroidManifest.xml (daftar ApkDownloadService dengan foregroundServiceType="dataSync")
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/prefs/AppPreferences.kt (tambah PlayerStartOrientation & StateFlow reaktif penuh)
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt (guna PlayerStartOrientation semasa membuka video)
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsScreen.kt (lengkap 5 bahagian: Main Balik, Paparan, Sarikata + pratonton, Pustaka/Storan/Kebenaran, Tentang Aplikasi + Diagnostik Decoder + Kemas Kini Manual)
+  * [DIUBAH]   AndroidManifest.xml, AppPreferences.kt, PlayerViewModel.kt, SettingsScreen.kt, strings.xml (EN & MS), handoff.txt
+  * [DITAMBAH] HardwareDecoderDiagnostics.kt, GitHubUpdateManager.kt, ApkInstallerHelper.kt, ApkDownloadService.kt, UpdateDialog.kt, SettingsViewModel.kt
+- Hotfix Pemain MJPEG AVI & Diagnostik Codec (2026-12-29):
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/MjpegVideoRenderer.kt
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerSheetsAndDialogs.kt
   * [DIUBAH]   app/src/main/res/values/strings.xml
   * [DIUBAH]   app/src/main/res/values-ms/strings.xml
   * [DIUBAH]   handoff.txt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/diagnostics/HardwareDecoderDiagnostics.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/updater/GitHubUpdateManager.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/updater/ApkInstallerHelper.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/service/ApkDownloadService.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/UpdateDialog.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsViewModel.kt
 
 ====================================================================
 [PELAN FASA PEMBANGUNAN BERFASA]
@@ -181,25 +178,24 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Fasa 2 : Room DB, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, Skrin Folder & Senarai Video. [SELESAI]
 - Fasa 3 : Enjin pemain Media3 1.7.1 + NextLib FFmpeg 1.7.1-0.9.0 + SurfaceView, gesture, kunci skrin, PiP, audio/sarikata & fallback HW/SW. [SELESAI]
 - Fasa 4 : Skrin Tetapan 5 bahagian lengkap, diagnostik penyahkod perkakasan peranti, semakan kebenaran, dan modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK screen-off + padanan ABI automatik + auto-install bebas install freeze). [SELESAI]
+- Hotfix MJPEG AVI : Penyahkod natif MjpegVideoRenderer (suntikan jadual Huffman DHT automatik + kitar semula inBitmap RGB_565), pengesanan PCM AudioSink & diagnostik trek codec terus daripada onTracksChanged, serta pembaikan label tab 'Penyahkod' di mod potret. [SELESAI]
 
 ====================================================================
 REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0, Fasa 1, Fasa 2, Hotfix CI #1 & #2, Fasa 3, dan Hotfix Dependensi Fasa 3 selesai.
-- Fasa 4 (Penutup MVP v1.0):
-  * Menambah HardwareDecoderDiagnostics.kt untuk mengimbas MediaCodecList peranti (API 26-35) bagi menyemak sokongan HW/SW H.264, H.265/HEVC, VP9, AV1, VP8, MPEG-4 serta status NextLib FFmpeg.
-  * Menambah GitHubUpdateManager.kt untuk menyemak version.json daripada GitHub secara manual, membandingkan versionCode dengan BuildConfig.VERSION_CODE, dan memadankan URL APK terbaik mengikut Build.SUPPORTED_ABIS (arm64-v8a / armeabi-v7a / universal).
-  * Menambah ApkInstallerHelper.kt & ApkDownloadService.kt (Foreground Service dataSync + PARTIAL_WAKE_LOCK 15 minit supaya muat turun berterusan walau skrin padam, sokongan lencongan HTTP eksplisit, penulisan fail .tmp atomik & pengesahan pengepala ZIP/APK pada thread IO, notifikasi sedia pasang untuk skrin padam, dan auto-install automatik tanpa membekukan UI).
-  * Mendaftarkan ApkDownloadService dalam AndroidManifest.xml.
-  * Menambah PlayerStartOrientation (Auto Ikut Video / Landskap / Ikut Sistem) dalam AppPreferences.kt dan menyambungkannya ke PlayerViewModel.kt.
-  * Menambah UpdateDialog.kt, SettingsViewModel.kt, dan melengkapkan SettingsScreen.kt dengan kesemua 5 bahagian pelan MVP v1.0 (Main Balik, Paparan, Sarikata + pratonton langsung, Pustaka/Storan/Semakan Kebenaran, Tentang Aplikasi + Dialog Penyahkod Peranti + Butang Kemas Kini Manual).
-  * Melengkapkan sumber teks dwibahasa penuh dalam values/strings.xml (EN) dan values-ms/strings.xml (BM).
+- Fasa 0 hingga Fasa 4 MVP v1.0 selesai dan disahkan main balik AVC/H.264 & HEVC/H.265 melalui HW decoder (OMX.qcom.video.decoder.avc & hevc) pada peranti.
+- Hotfix MJPEG AVI & Diagnostik Codec:
+  * Mengenal pasti punca video dashcam Viidure (DCIM/Viidure/*.avi) gagal dimainkan: aliran video menggunakan vidsMJPG (video/mjpeg) dengan audio PCM 8kHz mono (wFormatTag=0x0001).
+  * Menambah MjpegVideoRenderer.kt (BaseRenderer video natif Media3) yang menyahkod bingkai video/mjpeg terus ke Surface menggunakan BitmapFactory (RGB_565 + kitar semula inBitmap untuk jimat RAM pada tablet Android 8), lengkap dengan suntikan jadual Huffman piawai (ISO/IEC 10918-1 Annex K) bagi bingkai MJPEG dashcam tanpa DHT dan penyelarasan masa A/V + langkauan bingkai jika lewat.
+  * Membungkus NextRenderersFactory melalui komposisi RenderersFactory dalam PlayerEngineHelper.kt supaya MjpegVideoRenderer didaftarkan tanpa menjejaskan laluan HW/SW codec lain (AVC/HEVC/VP9/AC3/DTS) serta melabel audio/raw sebagai PCM.
+  * Mengemas kini PlayerScreen.kt supaya Info Codec dan status PCM (AudioSink) diisi terus melalui onTracksChanged, dan memaparkan ralat eksplisit UNSUPPORTED_VIDEO_CODEC jika terdapat fail dengan codec tanpa penyahkod supaya tidak lagi kaku senyap di 00:00.
+  * Membaiki label 4 tab dalam PlayerSheetsAndDialogs.kt (labelMedium + ellipsis) supaya perkataan 'Penyahkod' tidak terpotong dalam orientasi potret.
 
 ### 2. SEDANG DILAKSANAKAN
-- Fasa 4 (Penutup MVP v1.0) siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji binaan Split APK penuh di GitHub Actions serta ujian harian pada Realme 9i dan tablet Android 8 (termasuk ujian kemas kini manual dalam aplikasi apabila binaan seterusnya diterbitkan).
+- Hotfix MJPEG AVI siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji pada fail AVI dashcam (DCIM/Viidure/FC_20261229171629.avi) serta ujian kemas kini manual dalam aplikasi.
 
-### 3. DALAM PERANCANGAN (FASA 2 PRODUK / PASCA-MVP v1.0)
-- Ujian lapangan penuh MVP v1.0 pada Realme 9i (arm64-v8a) dan tablet Android 8 (MediaTek) serta pembaikan pepijat jika ditemui.
-- Ciri Pasca-MVP (jika diperlukan kelak): Main balik audio latar belakang, playlist tersuai/kegemaran, SMB/WebDAV, penyelarasan masa sarikata (+/- saat), ulang A-B, dan pengaktifan R8 minification selepas ujian penuh.
+### 3. DALAM PERANCANGAN (PASCA-MVP v1.0)
+- Ujian penuh pada tablet Android 8 (MediaTek) serta ujian kemas kini manual dalam aplikasi daripada versi sebelumnya ke versi hotfix ini.
+- Ciri Pasca-MVP (jika diperlukan kelak): Main balik audio latar belakang, playlist tersuai/kegemaran, SMB/WebDAV, sync offset sarikata (+/- saat), ulang A-B, dan R8 minification.
