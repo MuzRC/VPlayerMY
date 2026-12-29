@@ -117,6 +117,11 @@
     <string name="player_aspect">Nisbah aspek</string>
     <string name="player_zoom">Zoom</string>
     <string name="player_zoom_reset_chip">Zoom %1$s • Reset</string>
+    <string name="player_screenshot">Ambil tangkapan skrin</string>
+    <string name="screenshot_saved">Disimpan ke Pictures/VPlayerMY</string>
+    <string name="screenshot_saved_zoomed">Tangkapan zoom %1$s disimpan</string>
+    <string name="screenshot_failed">Tangkapan skrin gagal: %1$s</string>
+    <string name="screenshot_share_chooser">Kongsi tangkapan skrin melalui</string>
     <string name="player_speed">Kelajuan main balik</string>
     <string name="player_audio_tracks">Audio</string>
     <string name="player_subtitles">Sarikata</string>

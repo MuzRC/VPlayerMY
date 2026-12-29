@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Forward10
@@ -52,10 +53,12 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
@@ -80,6 +83,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,10 +132,14 @@ import com.muzrc.vplayermy.core.player.OrientationMode
 import com.muzrc.vplayermy.core.player.PipController
 import com.muzrc.vplayermy.core.player.PlaybackTrackInfo
 import com.muzrc.vplayermy.core.player.PlayerEngineHelper
+import com.muzrc.vplayermy.core.player.SavedScreenshot
+import com.muzrc.vplayermy.core.player.ScreenshotResult
+import com.muzrc.vplayermy.core.player.VideoScreenshotHelper
 import com.muzrc.vplayermy.core.prefs.DecoderPreference
 import com.muzrc.vplayermy.ui.theme.StatusSuccess
 import com.muzrc.vplayermy.ui.theme.StatusWarning
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -163,6 +171,7 @@ fun PlayerScreen(
     val activity = context as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
 
@@ -208,6 +217,11 @@ fun PlayerScreen(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
+    // Keadaan tangkapan skrin (screenshot)
+    var isCapturingScreenshot by remember { mutableStateOf(false) }
+    var showShutterFlash by remember { mutableStateOf(false) }
+    var latestScreenshot by remember { mutableStateOf<SavedScreenshot?>(null) }
+
     val initialBrightness = remember { activity?.window?.attributes?.screenBrightness ?: -1f }
     var activeBrightness by remember { mutableFloatStateOf(initialBrightness) }
 
@@ -217,6 +231,8 @@ fun PlayerScreen(
     val msgSwitchingSw = stringResource(R.string.decoder_switching_sw)
     val msgSwitchingHw = stringResource(R.string.decoder_switching_hw)
     val msgAutoFallbackSw = stringResource(R.string.decoder_auto_fallback_sw)
+    val msgScreenshotShareChooser = stringResource(R.string.screenshot_share_chooser)
+    val msgShareError = stringResource(R.string.msg_share_error)
 
     val exoPlayer = remember(decoderPreference) {
         val renderersFactory = PlayerEngineHelper.createRenderersFactory(context, decoderPreference)
@@ -378,7 +394,6 @@ fun PlayerScreen(
                     next
                 }
 
-                // Jika HW tidak menyokong codec trek video, cuba fallback automatik ke SW dahulu
                 if (foundVideoTrack && !hasSupportedVideoTrack) {
                     if (viewModel.tryAutoFallbackToSoftware(exoPlayer.currentPosition)) {
                         Toast.makeText(context, msgAutoFallbackSw, Toast.LENGTH_SHORT).show()
@@ -399,7 +414,6 @@ fun PlayerScreen(
                 isBuffering = false
                 val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
                 viewModel.saveProgress(pos, exoPlayer.duration.coerceAtLeast(0L))
-                // Cuba fallback automatik ke mod SW (FFmpeg) sekali sebelum paparkan skrin ralat
                 if (viewModel.tryAutoFallbackToSoftware(pos)) {
                     Toast.makeText(context, msgAutoFallbackSw, Toast.LENGTH_SHORT).show()
                     return
@@ -489,7 +503,6 @@ fun PlayerScreen(
         }
     }
 
-    // Pengawal sandaran automatik: jika HW kaku tanpa bingkai pertama > 2.8s, tukar automatik ke SW
     LaunchedEffect(
         currentVideo?.uri,
         decoderPreference,
@@ -555,7 +568,6 @@ fun PlayerScreen(
         playerViewRef?.resizeMode = aspectMode.resizeMode
     }
 
-    // Sapukan transformasi Zoom & Pan pada bekas video sahaja supaya sarikata kekal saiz normal
     LaunchedEffect(playerViewRef, zoomScale, panX, panY, isInPipMode) {
         val view = playerViewRef ?: return@LaunchedEffect
         applyVideoZoomTransform(
@@ -662,6 +674,20 @@ fun PlayerScreen(
         }
     }
 
+    LaunchedEffect(showShutterFlash) {
+        if (showShutterFlash) {
+            delay(140L)
+            showShutterFlash = false
+        }
+    }
+
+    LaunchedEffect(latestScreenshot) {
+        if (latestScreenshot != null) {
+            delay(4_200L)
+            latestScreenshot = null
+        }
+    }
+
     fun performExit() {
         viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
         exoPlayer.pause()
@@ -704,6 +730,49 @@ fun PlayerScreen(
         }.isSuccess
         if (!ok) {
             Toast.makeText(context, msgNoExternal, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun captureScreenshot() {
+        val pv = playerViewRef ?: return
+        if (isCapturingScreenshot) return
+        isCapturingScreenshot = true
+        controlsTouchTick++
+        val snapTitle = currentVideo?.title ?: "Video"
+        val snapPos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val snapW = decoderInfo.videoWidth.takeIf { it > 0 } ?: (currentVideo?.width ?: 0)
+        val snapH = decoderInfo.videoHeight.takeIf { it > 0 } ?: (currentVideo?.height ?: 0)
+        val snapZoom = zoomScale
+        val snapPanX = panX
+        val snapPanY = panY
+
+        scope.launch {
+            showShutterFlash = true
+            when (
+                val result = VideoScreenshotHelper.captureAndSave(
+                    context = context,
+                    playerView = pv,
+                    videoTitle = snapTitle,
+                    positionMs = snapPos,
+                    nativeVideoWidth = snapW,
+                    nativeVideoHeight = snapH,
+                    zoomScale = snapZoom,
+                    panX = snapPanX,
+                    panY = snapPanY
+                )
+            ) {
+                is ScreenshotResult.Success -> {
+                    latestScreenshot = result.screenshot
+                }
+                is ScreenshotResult.Failure -> {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.screenshot_failed, result.reason),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            isCapturingScreenshot = false
         }
     }
 
@@ -836,7 +905,6 @@ fun PlayerScreen(
                                     break
                                 }
 
-                                // Cubit 2 jari untuk Zoom bebas (1.0x - 4.0x)
                                 if (pressed.size >= 2) {
                                     val p1 = pressed[0].position
                                     val p2 = pressed[1].position
@@ -874,7 +942,6 @@ fun PlayerScreen(
                                 }
 
                                 if (axis == ActiveDragAxis.PINCH_ZOOM) {
-                                    // Tunggu semua jari diangkat selepas pinch tamat supaya tidak tercetus seek/bunyi
                                     continue
                                 }
 
@@ -939,6 +1006,20 @@ fun PlayerScreen(
                             }
                         }
                     }
+            )
+        }
+
+        // Kesan kilat halus semasa tangkapan skrin
+        AnimatedVisibility(
+            visible = showShutterFlash && !isInPipMode,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.35f))
             )
         }
 
@@ -1150,8 +1231,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    // Cip Reset Zoom segera muncul apabila video sedang dizum (>1.0x)
-                    if (zoomScale > PlayerEngineHelper.MIN_ZOOM + 0.02f) {
+                    if (zoomScale > PlayerEngineHelper.MIN_ZOOM + 0.02f && latestScreenshot == null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1190,6 +1270,38 @@ fun PlayerScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Butang Tangkapan Skrin Terapung Ringan (tepi kanan)
+                Surface(
+                    color = Color.Black.copy(alpha = 0.56f),
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .safeDrawingPadding()
+                        .padding(end = 14.dp)
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = !isCapturingScreenshot) {
+                            captureScreenshot()
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isCapturingScreenshot) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.PhotoCamera,
+                                contentDescription = stringResource(R.string.player_screenshot),
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 }
@@ -1428,6 +1540,88 @@ fun PlayerScreen(
                             },
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+            }
+        }
+
+        // Cip pengesahan tangkapan skrin dengan butang Kongsi pantas
+        AnimatedVisibility(
+            visible = latestScreenshot != null && !isInPipMode,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+        ) {
+            latestScreenshot?.let { shot ->
+                val isZoomShot = shot.zoomScale > PlayerEngineHelper.MIN_ZOOM + 0.02f
+                val labelText = if (isZoomShot) {
+                    stringResource(
+                        R.string.screenshot_saved_zoomed,
+                        PlayerEngineHelper.formatZoomLabel(shot.zoomScale)
+                    )
+                } else {
+                    stringResource(R.string.screenshot_saved)
+                }
+
+                Surface(
+                    color = Color.Black.copy(alpha = 0.82f),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = StatusSuccess,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = labelText,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.clickable {
+                                val ok = VideoScreenshotHelper.shareScreenshot(
+                                    context = context,
+                                    uri = shot.uri,
+                                    chooserTitle = msgScreenshotShareChooser
+                                )
+                                if (!ok) {
+                                    Toast.makeText(context, msgShareError, Toast.LENGTH_SHORT).show()
+                                }
+                                latestScreenshot = null
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.action_share),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                     }
                 }
             }

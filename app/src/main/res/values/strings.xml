@@ -117,6 +117,11 @@
     <string name="player_aspect">Aspect ratio</string>
     <string name="player_zoom">Zoom</string>
     <string name="player_zoom_reset_chip">Zoom %1$s • Reset</string>
+    <string name="player_screenshot">Take screenshot</string>
+    <string name="screenshot_saved">Saved to Pictures/VPlayerMY</string>
+    <string name="screenshot_saved_zoomed">Zoom %1$s saved to Gallery</string>
+    <string name="screenshot_failed">Screenshot failed: %1$s</string>
+    <string name="screenshot_share_chooser">Share screenshot via</string>
     <string name="player_speed">Playback speed</string>
     <string name="player_audio_tracks">Audio</string>
     <string name="player_subtitles">Subtitles</string>
