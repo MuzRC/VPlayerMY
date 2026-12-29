@@ -1,0 +1,120 @@
+====================================================================
+HANDOFF AI - PROJEK VPLAYERMY
+====================================================================
+
+[ARAHAN TETAP - DILARANG DIPADAM ATAU DIUBAH OLEH AI]
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam folder ZIP sekali dengan laluan fail yang tepat.
+2. Hanya beri pautan muat turun ZIP dalam chat dan jangan tunjuk kod dalam chat. Fail handoff teks juga perlu dikemaskini setiap kali fail ZIP dijana.
+3. Jangan jana kod tanpa arahan daripada pengguna.
+4. Beri arahan Termux git pull, rebase, dan git push supaya tiada ralat semasa push fail melalui Termux.
+5. Sentiasa semak fail yang diperlukan dan minta pengguna berikan fail jika tiada dengan memberikan arahan Termux untuk menyalin fail ke folder berasingan di dalam folder Download telefon (contohnya /sdcard/Download/semakan1/).
+6. Jika kerja jana fail terlalu panjang, sentiasa guna cara jana berfasa dan maklumkan kepada pengguna. Semasa kerja berfasa, jangan jana semula fail dari fasa sebelumnya kecuali jika ada fail yang perlu diubah.
+7. Sentiasa rekod senarai kerja yang sudah dilaksanakan, yang sedang dilaksanakan, dan yang dalam perancangan untuk dilaksanakan.
+8. Semak jika aplikasi mempunyai butang kemas kini manual (manual update) dalam aplikasi yang memuat turun kemas kini terus-menerus walaupun skrin dimatikan (screen off), memasang kemas kini secara automatik selepas muat turun selesai, dan mengelakkan aplikasi membeku (install freeze).
+9. Rekod struktur fail yang dijana, diubah, dipadam, atau ditambah.
+
+*Arahan ini dilarang dipadam.*
+
+====================================================================
+[MAKLUMAT PROJEK & PELAN MUKTAMAD MVP v1.0]
+====================================================================
+- Nama Aplikasi      : VPlayerMY
+- Repositori GitHub  : https://github.com/MuzRC/VPlayerMY
+- Package ID (Draf)  : com.muzrc.vplayermy (menunggu pengesahan pengguna)
+- Susunan Teknologi  : Kotlin + Jetpack Compose + Material 3 + Media3 (ExoPlayer) + SurfaceView + Sambungan FFmpeg (NextLib)
+- Sasaran SDK        : minSdk = 26 (Android 8.0 Oreo), compileSdk = 35, targetSdk = 35
+- Peranti Sasaran    :
+  * Utama   : Realme 9i (arm64-v8a, Android moden)
+  * Minimum : Tablet Android 8 (cip MediaTek - semak sama ada armeabi-v7a / arm64-v8a / Split APK)
+- Kebenaran Storan   : Tanpa MANAGE_EXTERNAL_STORAGE
+  * Android 8-12 : READ_EXTERNAL_STORAGE
+  * Android 13+  : READ_MEDIA_VIDEO
+  * Android 14+  : READ_MEDIA_VISUAL_USER_SELECTED
+  * Fail luar & sarikata: Storage Access Framework (SAF) & ACTION_VIEW
+- Secrets GitHub Actions (Sudah Disediakan dalam Repo):
+  * GEMINI_API_KEY (hanya untuk menjana release notes dalam workflow CI/CD; TIDAK disuntik ke dalam APK)
+  * KEY_ALIAS, KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD
+
+[SKOP CIRI MVP v1.0]
+1. Pustaka & Fail:
+   - Imbasan video tempatan ikut folder melalui MediaStore.
+   - Buka fail terus melalui pengurus fail (ACTION_VIEW / SAF).
+   - Carian tajuk pantas, susunan (Terbaru, Nama A-Z, Saiz, Tempoh), tukar paparan Senarai/Grid.
+   - Kad "Sambung Tonton" & status resume tontonan terakhir.
+   - Cache thumbnail berhad (30-50 MB) dimuat secara tidak segerak agar ringan pada RAM rendah.
+   - Tindakan fail: Maklumat Fail, Tandai Sudah/Belum Ditonton, Kongsi, Padam.
+2. Enjin Main Balik:
+   - Media3 (ExoPlayer) + SurfaceView (recomposition minimum untuk jimat bateri).
+   - Sambungan FFmpeg (NextLib) untuk bekas & codec tambahan (MKV, AVI, FLV, AC3, EAC3, DTS, FLAC, Opus).
+   - Auto fallback ke software decoding (SW) jika MediaCodec HW tidak menyokong, lengkap dengan penunjuk HW/SW dan pengurusan ralat tanpa crash ("Cuba Mod Perisian (SW)").
+3. Kawalan Pemain:
+   - Play/pause, seek bar, double-tap kiri/kanan (5/10/15s), leret kiri (kecerahan), leret kanan (bunyi), leret melintang (seek halus dengan paparan masa langsung).
+   - Kunci Skrin (Mod Terkunci), Putar Skrin (Auto/Landskap/Potret), Nisbah Aspek (Fit/Fill/Zoom), Kelajuan (0.5x-2.0x), Picture-in-Picture (PiP).
+   - Helaian Bawah (Bottom Sheet) untuk trek audio, sarikata, kelajuan, info codec, dan suis HW/SW.
+4. Audio & Sarikata:
+   - Tukar trek audio terbina, pilih sarikata terbina, muat sarikata luaran (SRT/VTT) melalui SAF.
+   - Pelarasan asas saiz teks & gaya latar sarikata (telus, separa gelap, bayang teks).
+5. UI, Tetapan & Kemas Kini Manual (Peraturan #8):
+   - Tema Gelap / Hitam AMOLED / Ikut Sistem, navigasi bersih tanpa bottom nav bar (Skrin Folder -> Skrin Senarai Video -> Skrin Pemain Video + Skrin Tetapan).
+   - Tetapan 5 bahagian: Main Balik, Paparan, Sarikata, Pustaka & Storan, Tentang Aplikasi (versi, status Media3+FFmpeg, ringkasan decoder HW peranti).
+   - Butang Kemas Kini Manual dalam Skrin Tetapan (semak version.json GitHub, muat turun APK melalui Foreground Service + PARTIAL_WAKE_LOCK supaya terus berjalan walau skrin off, auto-install selepas muat turun selesai, dan bebas install freeze).
+
+[CIRI DITANGGUH KE FASA 2]
+- Playlist tersuai, kegemaran, pengesanan duplikat, SMB/WebDAV.
+- Enjin sandaran libmpv, strim URL/M3U8, equalizer audio grafik.
+- Main balik audio di latar belakang (notifikasi penuh & servis latar), pinch-to-zoom bebas, ulang A-B, gesture tersuai penuh.
+- Sync offset sarikata (+/- saat), fon tersuai penuh, muat turun sarikata dalam talian.
+- Warna aksen tersuai, kunci folder peribadi, widget skrin utama.
+
+[4 PERKARA MENUNGGU PENGESAHAN PENGGUNA SEBELUM FASA 1]
+1. Nama Aplikasi & Package ID: Sah guna VPlayerMY & com.muzrc.vplayermy?
+2. ABI Tablet Android 8: 32-bit (armeabi-v7a) atau 64-bit (arm64-v8a), atau aktifkan Split APK (kedua-duanya) dalam Gradle & GitHub Actions?
+3. Bahasa UI v1.0: Kekal Bahasa Melayu sahaja dahulu, atau terus dwibahasa BM / Inggeris?
+4. Audio Latar Belakang: Sah tangguh ke Fasa 2?
+
+====================================================================
+[STRUKTUR FAIL PROJEK - TIDAK BOLEH DIPADAM / DIUBAH OLEH AI KECUALI JIKA ADA FAIL YANG DIPADAM ATAU DIUBAH]
+====================================================================
+.
+├── .github
+│   └── workflows
+│       └── build-apk.yml
+└── handoff.txt
+
+2 directories, 2 files
+====================================================================
+[TAMAT STRUKTUR FAIL PROJEK]
+====================================================================
+
+====================================================================
+[REKOD PERUBAHAN STRUKTUR FAIL (PERATURAN #9)]
+====================================================================
+- Fasa 0 (2026-12-29):
+  * [DITAMBAH] .github/workflows/build-apk.yml
+  * [DITAMBAH] handoff.txt
+
+====================================================================
+[PELAN FASA PEMBANGUNAN BERFASA]
+====================================================================
+- Fasa 0 : Penyediaan workflow GitHub Actions (.github/workflows/build-apk.yml) & fail handoff.txt.
+- Fasa 1 : Rangka asas projek Gradle (settings.gradle.kts, build.gradle.kts, libs.versions.toml, app/build.gradle.kts, proguard-rules.pro), AndroidManifest.xml, sumber teks/ikon, tema Gelap/AMOLED, dan titik masuk aplikasi.
+- Fasa 2 : Lapisan data tempatan (MediaStore scanner, simpanan tetapan/resume tontonan ringan, cache thumbnail 30-50 MB, utiliti SAF) serta Skrin Folder & Skrin Senarai Video.
+- Fasa 3 : Enjin main balik Media3 + FFmpeg (NextLib) + SurfaceView, Skrin Pemain Video penuh (gesture, kunci skrin, nisbah aspek, kelajuan, PiP, audio/sarikata, Bottom Sheet, fallback HW/SW & pengendali ralat).
+- Fasa 4 : Skrin Tetapan (5 bahagian), diagnostik decoder perkakasan peranti, semakan kebenaran storan/pemasangan, serta modul Kemas Kini Manual dalam aplikasi (GitHubUpdateManager + ApkDownloadService Foreground + PARTIAL_WAKE_LOCK + auto-install tanpa install freeze).
+
+====================================================================
+REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
+====================================================================
+
+### 1. SUDAH DILAKSANAKAN
+- Fasa 0: Penjanaan .github/workflows/build-apk.yml untuk projek VPlayerMY (sokongan auto-run pada branch main + workflow_dispatch, pengawal keselamatan jika projek Android belum wujud, versi automatik ikut kiraan commit, jana nota keluaran melalui GEMINI_API_KEY dengan sandaran git log, sokongan zipalign & sign untuk APK tunggal mahupun Split ABI, muat naik GitHub Release & Artifacts, serta kemas kini automatik version.json termasuk peta abiUrls).
+- Fasa 0: Penjanaan fail handoff.txt awal dengan 9 peraturan teras kekal, pelan MVP v1.0, pelan fasa pembangunan, dan rekod struktur fail.
+
+### 2. SEDANG DILAKSANAKAN
+- Menunggu pengguna memuat turun & mengekstrak ZIP Fasa 0 ke repositori VPlayerMY, melakukan push awal ke GitHub melalui Termux, dan mengesahkan 4 perkara ringkas sebelum memulakan Fasa 1.
+
+### 3. DALAM PERANCANGAN
+- Fasa 1: Penjanaan rangka asas Gradle, Manifest, tema gelap/AMOLED, dan konfigurasi ABI (selepas pengesahan pengguna).
+- Fasa 2: Penjanaan pustaka video tempatan (MediaStore, SAF, resume, cache thumbnail) + Skrin Folder & Senarai Video.
+- Fasa 3: Penjanaan enjin pemain Media3 + FFmpeg (NextLib) + Skrin Pemain Video lengkap.
+- Fasa 4: Penjanaan Skrin Tetapan + modul Kemas Kini Manual dalam aplikasi (muat turun screen-off, auto-install, bebas install freeze).

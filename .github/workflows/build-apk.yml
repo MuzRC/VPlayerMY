@@ -1,0 +1,316 @@
+name: Build VPlayerMY Release APK
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'version.json'
+      - 'handoff.txt'
+      - 'README.md'
+  workflow_dispatch:
+
+concurrency:
+  group: vplayermy-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-release:
+    name: Build, Version & Publish VPlayerMY APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repo dengan sejarah commit penuh
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 2. Semak sama ada struktur projek Android sudah wujud
+      - name: 2. Semak Projek Android
+        id: check_project
+        run: |
+          if [ -f "app/build.gradle.kts" ]; then
+            echo "has_android_app=true" >> "$GITHUB_OUTPUT"
+            echo "Projek Android dikesan. Meneruskan proses binaan APK..."
+          else
+            echo "has_android_app=false" >> "$GITHUB_OUTPUT"
+            echo "app/build.gradle.kts belum wujud (Fasa 0). Binaan APK dilangkau dengan selamat."
+          fi
+
+      # 3. Kira Versi & Jana Release Notes (Gemini API dengan sandaran git log)
+      - name: 3. Kira Versi & Jana Release Notes
+        if: steps.check_project.outputs.has_android_app == 'true'
+        id: versioning
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          TOTAL_COMMITS=$(git rev-list --count HEAD)
+
+          if [ "$TOTAL_COMMITS" -ge 100 ]; then
+            APP_VERSION=$(echo "$TOTAL_COMMITS" | sed 's/\(.\)\(.\)\(.*\)/\1.\2.\3/')
+          else
+            APP_VERSION="1.0.${TOTAL_COMMITS}"
+          fi
+
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$TOTAL_COMMITS" >> "$GITHUB_ENV"
+          echo "Versi APK Dijana: v$APP_VERSION (Build Code: $TOTAL_COMMITS)"
+
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import subprocess
+          import urllib.request
+          import urllib.error
+
+          app_ver = os.environ["APP_VERSION"]
+          ver_code = os.environ["VERSION_CODE"]
+          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+
+          try:
+              git_log = subprocess.check_output(
+                  ["git", "log", "-10", "--pretty=format:* %s (%h)"],
+                  text=True
+              ).strip()
+          except Exception:
+              git_log = "* Kemas kini binaan automatik."
+
+          fallback_notes = (
+              f"### VPlayerMY v{app_ver}\n"
+              f"Binaan automatik untuk commit build #{ver_code}.\n\n"
+              f"#### Perubahan Terkini:\n"
+              f"{git_log}\n"
+          )
+
+          release_notes = fallback_notes
+
+          if api_key:
+              prompt = (
+                  f"Jana nota keluaran (release notes) ringkas dan profesional dalam Bahasa Melayu "
+                  f"untuk aplikasi pemain video Android bernama VPlayerMY versi v{app_ver} (build #{ver_code}). "
+                  f"Gunakan format Markdown dengan tajuk '### VPlayerMY v{app_ver}' dan senarai perubahan "
+                  f"berdasarkan sejarah commit berikut tanpa menambah maklumat palsu:\n\n{git_log}"
+              )
+              url = (
+                  "https://generativelanguage.googleapis.com/v1beta/models/"
+                  f"gemini-2.5-flash:generateContent?key={api_key}"
+              )
+              payload = json.dumps({
+                  "contents": [{"parts": [{"text": prompt}]}]
+              }).encode("utf-8")
+
+              req = urllib.request.Request(
+                  url,
+                  data=payload,
+                  headers={"Content-Type": "application/json"},
+                  method="POST"
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as resp:
+                      data = json.loads(resp.read().decode("utf-8"))
+                      candidates = data.get("candidates", [])
+                      if candidates:
+                          parts = candidates[0].get("content", {}).get("parts", [])
+                          text = "".join(p.get("text", "") for p in parts).strip()
+                          if text:
+                              release_notes = text + "\n"
+                              print("Nota keluaran berjaya dijana menggunakan Gemini API.")
+              except Exception as exc:
+                  print(f"Amaran: Gemini API gagal ({exc}). Menggunakan sandaran git log.")
+
+          with open("release_notes.md", "w", encoding="utf-8") as f:
+              f.write(release_notes)
+          PYEOF
+
+      # 4. Setup Java JDK 21
+      - name: 4. Setup Java JDK 21
+        if: steps.check_project.outputs.has_android_app == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      # 5. Suntik Versi Dinamik ke dalam app/build.gradle.kts
+      - name: 5. Kemas Kini Versi dalam Gradle
+        if: steps.check_project.outputs.has_android_app == 'true'
+        run: |
+          GRADLE_FILE="app/build.gradle.kts"
+          echo "Mengemas kini versi ke $APP_VERSION (code: $VERSION_CODE)..."
+          sed -i "s/versionCode = [0-9]*/versionCode = $VERSION_CODE/g" "$GRADLE_FILE"
+          sed -i "s/versionName = ".*"/versionName = "$APP_VERSION"/g" "$GRADLE_FILE"
+
+      # 6. Jana Gradle Wrapper jika belum ada & Beri Kebenaran
+      - name: 6. Sediakan Gradle Wrapper
+        if: steps.check_project.outputs.has_android_app == 'true'
+        run: |
+          if [ ! -f "gradlew" ]; then
+            gradle wrapper --gradle-version 8.11.1
+          fi
+          chmod +x gradlew
+
+      # 7. Compile Release APK
+      - name: 7. Compile Release APK
+        if: steps.check_project.outputs.has_android_app == 'true'
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      # 8. Zipalign & Tandatangan Semua APK (Sokong APK Tunggal & Split ABI)
+      - name: 8. Zipalign & Sign APK
+        if: steps.check_project.outputs.has_android_app == 'true'
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/release"
+          SIGNED_DIR="app/build/outputs/apk/signed"
+          mkdir -p "$SIGNED_DIR"
+
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "Build-Tools Digunakan: $BUILD_TOOLS"
+
+          mapfile -t RAW_APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" ! -name "*signed*.apk" ! -name "aligned-*.apk" | sort)
+
+          if [ "${#RAW_APKS[@]}" -eq 0 ]; then
+            echo "Ralat: Tiada fail APK release ditemui di $APK_DIR"
+            exit 1
+          fi
+
+          PRIMARY_APK_NAME=""
+
+          for APK_PATH in "${RAW_APKS[@]}"; do
+            BASE_NAME=$(basename "$APK_PATH")
+            ABI_TAG=""
+
+            if [[ "$BASE_NAME" == *"arm64-v8a"* ]]; then
+              ABI_TAG="arm64-v8a"
+            elif [[ "$BASE_NAME" == *"armeabi-v7a"* ]]; then
+              ABI_TAG="armeabi-v7a"
+            elif [[ "$BASE_NAME" == *"x86_64"* ]]; then
+              ABI_TAG="x86_64"
+            elif [[ "$BASE_NAME" == *"x86"* ]]; then
+              ABI_TAG="x86"
+            elif [[ "$BASE_NAME" == *"universal"* ]]; then
+              ABI_TAG="universal"
+            fi
+
+            if [ "${#RAW_APKS[@]}" -eq 1 ] && [ -z "$ABI_TAG" ]; then
+              FINAL_APK_NAME="VPlayerMY-v${APP_VERSION}-signed.apk"
+            elif [ -n "$ABI_TAG" ]; then
+              FINAL_APK_NAME="VPlayerMY-v${APP_VERSION}-${ABI_TAG}-signed.apk"
+            else
+              CLEAN_STEM="${BASE_NAME%.apk}"
+              FINAL_APK_NAME="VPlayerMY-v${APP_VERSION}-${CLEAN_STEM}-signed.apk"
+            fi
+
+            ALIGNED_APK="$SIGNED_DIR/aligned-${FINAL_APK_NAME}"
+            FINAL_APK_PATH="$SIGNED_DIR/$FINAL_APK_NAME"
+
+            "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_PATH" "$ALIGNED_APK"
+            "$BUILD_TOOLS/apksigner" sign --ks release.keystore \
+              --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+              --ks-pass pass:"${{ secrets.STORE_PASSWORD }}" \
+              --key-pass pass:"${{ secrets.KEY_PASSWORD }}" \
+              --out "$FINAL_APK_PATH" \
+              "$ALIGNED_APK"
+
+            "$BUILD_TOOLS/apksigner" verify --verbose "$FINAL_APK_PATH"
+            rm -f "$ALIGNED_APK"
+
+            if [ -z "$PRIMARY_APK_NAME" ] || [ "$ABI_TAG" = "arm64-v8a" ] || [ "$ABI_TAG" = "universal" ]; then
+              if [ "$ABI_TAG" = "universal" ] || [ -z "$PRIMARY_APK_NAME" ] || [[ "$PRIMARY_APK_NAME" != *"universal"* && "$ABI_TAG" = "arm64-v8a" ]]; then
+                PRIMARY_APK_NAME="$FINAL_APK_NAME"
+              fi
+            fi
+          done
+
+          rm -f release.keystore
+          echo "SIGNED_DIR=$SIGNED_DIR" >> "$GITHUB_ENV"
+          echo "PRIMARY_APK_NAME=$PRIMARY_APK_NAME" >> "$GITHUB_ENV"
+          ls -lh "$SIGNED_DIR"
+
+      # 9. Muat Naik ke GitHub Releases
+      - name: 9. Cipta GitHub Release
+        if: steps.check_project.outputs.has_android_app == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ env.APP_VERSION }}"
+          name: "VPlayerMY Release v${{ env.APP_VERSION }}"
+          body_path: release_notes.md
+          files: ${{ env.SIGNED_DIR }}/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 10. Kemas Kini & Push version.json Secara Automatik ke Repo
+      - name: 10. Kemas Kini version.json di GitHub
+        if: steps.check_project.outputs.has_android_app == 'true'
+        run: |
+          python3 - << 'PYEOF'
+          import glob
+          import json
+          import os
+          import subprocess
+
+          latest_msg = subprocess.check_output(
+              ["git", "log", "-1", "--pretty=%s"],
+              text=True
+          ).strip()
+          app_ver = os.environ["APP_VERSION"]
+          ver_code = int(os.environ["VERSION_CODE"])
+          repo = os.environ["GITHUB_REPOSITORY"]
+          signed_dir = os.environ["SIGNED_DIR"]
+          primary_apk = os.environ["PRIMARY_APK_NAME"]
+
+          base_url = f"https://github.com/{repo}/releases/download/v{app_ver}"
+          abi_urls = {}
+
+          for apk_file in sorted(glob.glob(os.path.join(signed_dir, "*.apk"))):
+              name = os.path.basename(apk_file)
+              for abi in ("arm64-v8a", "armeabi-v7a", "universal", "x86_64", "x86"):
+                  if f"-{abi}-" in name:
+                      abi_urls[abi] = f"{base_url}/{name}"
+                      break
+
+          release_notes_text = latest_msg or f"Kemas kini baharu VPlayerMY v{app_ver}"
+          if os.path.exists("release_notes.md"):
+              with open("release_notes.md", "r", encoding="utf-8") as rf:
+                  content = rf.read().strip()
+                  if content:
+                      release_notes_text = content
+
+          payload = {
+              "latestVersion": app_ver,
+              "versionCode": ver_code,
+              "releaseNotes": release_notes_text,
+              "downloadUrl": f"{base_url}/{primary_apk}",
+          }
+          if abi_urls:
+              payload["abiUrls"] = abi_urls
+
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          PYEOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: kemaskini version.json ke v${APP_VERSION} (build ${VERSION_CODE}) [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      # 11. Simpan ke Actions Artifacts
+      - name: 11. Simpan ke Artifacts
+        if: steps.check_project.outputs.has_android_app == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: VPlayerMY-v${{ env.APP_VERSION }}-APK
+          path: ${{ env.SIGNED_DIR }}/*.apk
+          retention-days: 14
