@@ -103,15 +103,84 @@
     <string name="status_in_progress">In Progress (%1$s)</string>
     <string name="status_unwatched">Not Watched</string>
 
-    <!-- Player Placeholder (Phase 2 -> Phase 3 Upgrade) -->
-    <string name="player_phase3_badge">Phase 2 Preview • Engine arrives in Phase 3</string>
-    <string name="player_phase3_notice">The native Media3 + FFmpeg + SurfaceView playback engine (gestures, subtitles, PiP, HW/SW switcher) will be integrated in Phase 3. Navigation, Room resume state, and metadata resolution are already active.</string>
-    <string name="player_saved_resume">Saved Resume Position</string>
-    <string name="player_test_save_progress">Save Test Resume (+30s)</string>
-    <string name="player_test_reset_progress">Reset Resume Position</string>
-    <string name="player_open_external">Open in External Player</string>
-    <string name="player_msg_resume_saved">Resume position saved in Room DB</string>
+    <!-- Phase 3 Video Player Controls -->
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_rewind">Rewind %1$ds</string>
+    <string name="player_forward">Forward %1$ds</string>
+    <string name="player_previous">Previous video</string>
+    <string name="player_next">Next video</string>
+    <string name="player_lock">Lock screen</string>
+    <string name="player_unlock">Unlock screen</string>
+    <string name="player_rotate">Rotate screen</string>
+    <string name="player_pip">Picture-in-Picture</string>
+    <string name="player_aspect">Aspect ratio</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_audio_tracks">Audio</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_options_title">Player Options</string>
+    <string name="player_locked_hint">Screen locked • Tap lock icon to unlock</string>
+
+    <!-- Aspect & Orientation Modes -->
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_zoom">Zoom</string>
+    <string name="orient_auto">Auto</string>
+    <string name="orient_landscape">Landscape</string>
+    <string name="orient_portrait">Portrait</string>
+
+    <!-- Gesture Overlays -->
+    <string name="gesture_brightness">Brightness</string>
+    <string name="gesture_volume">Volume</string>
+    <string name="gesture_seek_back">-%1$ds</string>
+    <string name="gesture_seek_forward">+%1$ds</string>
+
+    <!-- Audio, Subtitles & Bottom Sheet -->
+    <string name="tab_audio">Audio</string>
+    <string name="tab_subtitles">Subtitles</string>
+    <string name="tab_speed">Speed</string>
+    <string name="tab_decoder">Decoder</string>
+    <string name="track_none_found">No tracks found in this file</string>
+    <string name="track_default_audio">Audio track %1$d</string>
+    <string name="track_default_subtitle">Subtitle %1$d</string>
+    <string name="track_unsupported">Unsupported</string>
+    <string name="subtitle_off">Off</string>
+    <string name="subtitle_load_external">Load External Subtitle (SRT / VTT)</string>
+    <string name="subtitle_external_loaded">Loaded: %1$s</string>
+    <string name="subtitle_external_invalid">Please choose a valid .srt or .vtt subtitle file</string>
+    <string name="subtitle_size_label">Text Size: %1$d sp</string>
+    <string name="subtitle_bg_label">Background Style</string>
+    <string name="subtitle_bg_transparent">Transparent</string>
+    <string name="subtitle_bg_semi_dark">Semi-dark</string>
+    <string name="subtitle_bg_drop_shadow">Drop Shadow</string>
+
+    <!-- Decoder & Codec Info -->
+    <string name="decoder_mode_label">Decoder Mode</string>
+    <string name="decoder_mode_auto_hw">Auto (HW First)</string>
+    <string name="decoder_mode_force_sw">Force SW (FFmpeg)</string>
+    <string name="decoder_badge_hw">HW</string>
+    <string name="decoder_badge_sw">SW</string>
+    <string name="decoder_video_label">Video Decoder</string>
+    <string name="decoder_audio_label">Audio Decoder</string>
+    <string name="decoder_codec_info">Codec Info</string>
+    <string name="decoder_video_format">Video Format</string>
+    <string name="decoder_audio_format">Audio Format</string>
+    <string name="decoder_active_none">Initializing…</string>
+    <string name="decoder_switching_sw">Switching to Software Decoding (SW)…</string>
+    <string name="decoder_switching_hw">Switching to Auto Hardware Decoding (HW)…</string>
+
+    <!-- Resume & Error Handling -->
+    <string name="resume_dialog_title">Resume Playback?</string>
+    <string name="resume_dialog_body">You stopped at %1$s. Continue from where you left off?</string>
+    <string name="resume_dialog_continue">Resume</string>
+    <string name="resume_dialog_restart">Start Over</string>
+    <string name="player_error_title">Playback Error</string>
+    <string name="player_error_body">Failed to play this video with the current decoder.</string>
+    <string name="player_error_try_sw">Try Software Mode (SW)</string>
+    <string name="player_error_retry">Retry</string>
+    <string name="player_error_open_external">Open in External Player</string>
     <string name="player_msg_no_external_app">No external video app available</string>
+    <string name="player_pip_unavailable">Picture-in-Picture is not available on this device or disabled in system settings</string>
 
     <!-- Settings (Phase 2 Lite -> Expanded in Phase 4) -->
     <string name="section_library_storage">Library &amp; Storage</string>

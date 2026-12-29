@@ -1,0 +1,1389 @@
+package com.muzrc.vplayermy.ui.screens.player
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import android.net.Uri
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeMute
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DecoderReuseEvaluation
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.ui.PlayerView
+import com.muzrc.vplayermy.R
+import com.muzrc.vplayermy.core.media.FormatUtils
+import com.muzrc.vplayermy.core.player.AspectMode
+import com.muzrc.vplayermy.core.player.OrientationMode
+import com.muzrc.vplayermy.core.player.PipController
+import com.muzrc.vplayermy.core.player.PlaybackTrackInfo
+import com.muzrc.vplayermy.core.player.PlayerEngineHelper
+import com.muzrc.vplayermy.core.prefs.DecoderPreference
+import com.muzrc.vplayermy.ui.theme.StatusSuccess
+import com.muzrc.vplayermy.ui.theme.StatusWarning
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private sealed class GestureHudState {
+    data class Brightness(val fraction: Float) : GestureHudState()
+    data class Volume(val fraction: Float) : GestureHudState()
+    data class Seek(val targetMs: Long, val durationMs: Long, val deltaMs: Long) : GestureHudState()
+}
+
+private enum class ActiveDragAxis {
+    NONE,
+    HORIZONTAL_SEEK,
+    VERTICAL_BRIGHTNESS,
+    VERTICAL_VOLUME
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun PlayerScreen(
+    viewModel: PlayerViewModel,
+    pipController: PipController,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val density = LocalDensity.current
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+
+    val currentVideo by viewModel.currentVideo.collectAsState()
+    val decoderPreference by viewModel.decoderPreference.collectAsState()
+    val decoderInfo by viewModel.decoderInfo.collectAsState()
+    val aspectMode by viewModel.aspectMode.collectAsState()
+    val orientationMode by viewModel.orientationMode.collectAsState()
+    val playbackSpeed by viewModel.playbackSpeed.collectAsState()
+    val externalSubtitle by viewModel.externalSubtitle.collectAsState()
+    val subtitleSizeSp by viewModel.subtitleSizeSp.collectAsState()
+    val subtitleBgStyle by viewModel.subtitleBgStyle.collectAsState()
+    val errorState by viewModel.errorState.collectAsState()
+    val pendingResumeMs by viewModel.pendingResumePromptMs.collectAsState()
+    val isInPipMode by pipController.isInPipMode.collectAsState()
+
+    var controlsVisible by remember { mutableStateOf(true) }
+    var isLocked by remember { mutableStateOf(false) }
+    var showUnlockButton by remember { mutableStateOf(false) }
+    var controlsTouchTick by remember { mutableIntStateOf(0) }
+
+    var isPlaying by remember { mutableStateOf(false) }
+    var isBuffering by remember { mutableStateOf(true) }
+    var durationMs by remember { mutableLongStateOf(0L) }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    var isUserDraggingSeek by remember { mutableStateOf(false) }
+    var dragSeekMs by remember { mutableLongStateOf(0L) }
+
+    var audioTracks by remember { mutableStateOf<List<PlaybackTrackInfo>>(emptyList()) }
+    var subtitleTracks by remember { mutableStateOf<List<PlaybackTrackInfo>>(emptyList()) }
+    var subtitlesDisabled by remember { mutableStateOf(false) }
+
+    var sheetTab by remember { mutableStateOf<PlayerSheetTab?>(null) }
+    var gestureHud by remember { mutableStateOf<GestureHudState?>(null) }
+    var doubleTapBadge by remember { mutableStateOf<Pair<Boolean, Int>?>(null) } // isForward to seconds
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
+
+    // Simpan kecerahan & orientasi asal untuk dipulihkan semasa keluar skrin
+    val initialBrightness = remember { activity?.window?.attributes?.screenBrightness ?: -1f }
+    var activeBrightness by remember { mutableFloatStateOf(initialBrightness) }
+
+    val msgNoExternal = stringResource(R.string.player_msg_no_external_app)
+    val msgInvalidSub = stringResource(R.string.subtitle_external_invalid)
+    val msgPipUnavailable = stringResource(R.string.player_pip_unavailable)
+    val msgSwitchingSw = stringResource(R.string.decoder_switching_sw)
+    val msgSwitchingHw = stringResource(R.string.decoder_switching_hw)
+
+    // Bina semula ExoPlayer apabila mod penyahkod (AUTO_HW / FORCE_SW) berubah
+    val exoPlayer = remember(decoderPreference) {
+        val renderersFactory = PlayerEngineHelper.createRenderersFactory(context, decoderPreference)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+        ExoPlayer.Builder(context, renderersFactory)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .setSeekBackIncrementMs(viewModel.doubleTapSeekSeconds * 1000L)
+            .setSeekForwardIncrementMs(viewModel.doubleTapSeekSeconds * 1000L)
+            .build()
+    }
+
+    val latestPlayer by rememberUpdatedState(exoPlayer)
+    val latestPositionMs by rememberUpdatedState(positionMs)
+    val latestDurationMs by rememberUpdatedState(durationMs)
+    val latestInPip by rememberUpdatedState(isInPipMode)
+    val latestIsLocked by rememberUpdatedState(isLocked)
+    val latestIsPlaying by rememberUpdatedState(isPlaying)
+    val latestDecoderInfo by rememberUpdatedState(decoderInfo)
+    val latestSheetOpen by rememberUpdatedState(sheetTab != null)
+
+    // Pemilih fail sarikata luaran (SRT / VTT) melalui SAF
+    val openSubtitleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val resolved = PlayerEngineHelper.resolveExternalSubtitle(context, uri)
+            if (resolved != null) {
+                subtitlesDisabled = false
+                viewModel.setExternalSubtitle(resolved, latestPlayer.currentPosition)
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.subtitle_external_loaded, resolved.displayName),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(context, msgInvalidSub, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // Dengar peristiwa ExoPlayer & Analytics untuk status HW/SW dan ralat tanpa crash
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+                playerViewRef?.keepScreenOn = playing
+                pipController.syncPipParams(
+                    latestDecoderInfo.videoWidth,
+                    latestDecoderInfo.videoHeight,
+                    playing
+                )
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                isBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_READY) {
+                    durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                } else if (playbackState == Player.STATE_ENDED) {
+                    val dur = exoPlayer.duration.coerceAtLeast(0L)
+                    if (viewModel.autoPlayNext && viewModel.hasNext()) {
+                        viewModel.playNext(dur, dur, endedNaturally = true)
+                    } else {
+                        viewModel.saveProgress(dur, dur, isEnded = true)
+                        controlsVisible = true
+                    }
+                }
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    viewModel.updateDecoderInfo {
+                        it.copy(videoWidth = videoSize.width, videoHeight = videoSize.height)
+                    }
+                    pipController.syncPipParams(videoSize.width, videoSize.height, latestIsPlaying)
+                }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                audioTracks = PlayerEngineHelper.extractTracks(tracks, C.TRACK_TYPE_AUDIO) { idx ->
+                    context.getString(R.string.track_default_audio, idx)
+                }
+                subtitleTracks = PlayerEngineHelper.extractTracks(tracks, C.TRACK_TYPE_TEXT) { idx ->
+                    context.getString(R.string.track_default_subtitle, idx)
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+                viewModel.reportError(
+                    codeName = error.errorCodeName,
+                    message = error.localizedMessage.orEmpty()
+                )
+            }
+        }
+
+        val analyticsListener = object : AnalyticsListener {
+            override fun onVideoDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long
+            ) {
+                viewModel.updateDecoderInfo {
+                    it.copy(
+                        videoDecoderName = decoderName,
+                        isVideoSoftware = PlayerEngineHelper.isDecoderSoftware(decoderName)
+                    )
+                }
+            }
+
+            override fun onAudioDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long
+            ) {
+                viewModel.updateDecoderInfo {
+                    it.copy(
+                        audioDecoderName = decoderName,
+                        isAudioSoftware = PlayerEngineHelper.isDecoderSoftware(decoderName)
+                    )
+                }
+            }
+
+            override fun onVideoInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: Format,
+                decoderReuseEvaluation: DecoderReuseEvaluation?
+            ) {
+                viewModel.updateDecoderInfo {
+                    it.copy(
+                        videoFormatSummary = PlayerEngineHelper.buildVideoFormatSummary(format),
+                        videoWidth = if (format.width > 0) format.width else it.videoWidth,
+                        videoHeight = if (format.height > 0) format.height else it.videoHeight
+                    )
+                }
+            }
+
+            override fun onAudioInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: Format,
+                decoderReuseEvaluation: DecoderReuseEvaluation?
+            ) {
+                viewModel.updateDecoderInfo {
+                    it.copy(audioFormatSummary = PlayerEngineHelper.buildAudioFormatSummary(format))
+                }
+            }
+        }
+
+        exoPlayer.addListener(listener)
+        exoPlayer.addAnalyticsListener(analyticsListener)
+        playerViewRef?.player = exoPlayer
+
+        pipController.registerTogglePlayPauseHandler {
+            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+        }
+
+        onDispose {
+            pipController.registerTogglePlayPauseHandler(null)
+            val savePos = exoPlayer.currentPosition.coerceAtLeast(0L)
+            val saveDur = exoPlayer.duration.coerceAtLeast(0L)
+            if (savePos > 0L) {
+                viewModel.saveProgress(savePos, saveDur, isEnded = false)
+            }
+            exoPlayer.removeListener(listener)
+            exoPlayer.removeAnalyticsListener(analyticsListener)
+            if (playerViewRef?.player === exoPlayer) {
+                playerViewRef?.player = null
+            }
+            exoPlayer.release()
+        }
+    }
+
+    // Sediakan MediaItem apabila video aktif, enjin penyahkod, atau sarikata luaran berubah
+    LaunchedEffect(currentVideo?.uri, exoPlayer, externalSubtitle?.uri) {
+        val video = currentVideo ?: return@LaunchedEffect
+        val mediaItemBuilder = MediaItem.Builder()
+            .setUri(Uri.parse(video.uri))
+
+        val extSub = externalSubtitle
+        if (extSub != null) {
+            val subConfig = MediaItem.SubtitleConfiguration.Builder(extSub.uri)
+                .setMimeType(extSub.mimeType)
+                .setLabel(extSub.displayName)
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+            mediaItemBuilder.setSubtitleConfigurations(listOf(subConfig))
+        }
+
+        val resumePos = viewModel.consumeInitialSeek() ?: 0L
+        exoPlayer.setMediaItem(mediaItemBuilder.build(), resumePos)
+        exoPlayer.setPlaybackSpeed(playbackSpeed)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = pendingResumeMs == null
+    }
+
+    // Sekat main balik sementara dialog "Sambung / Mula Semula" dipaparkan
+    LaunchedEffect(pendingResumeMs) {
+        if (pendingResumeMs != null) {
+            exoPlayer.playWhenReady = false
+        }
+    }
+
+    // Laras gaya dan saiz sarikata pada SubtitleView
+    LaunchedEffect(playerViewRef, subtitleSizeSp, subtitleBgStyle) {
+        playerViewRef?.subtitleView?.apply {
+            setApplyEmbeddedStyles(false)
+            setStyle(PlayerEngineHelper.buildCaptionStyle(subtitleBgStyle))
+            setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleSizeSp)
+        }
+    }
+
+    // Laras nisbah aspek (Fit / Fill / Zoom)
+    LaunchedEffect(playerViewRef, aspectMode) {
+        playerViewRef?.resizeMode = aspectMode.resizeMode
+    }
+
+    // Laras kelajuan main balik
+    LaunchedEffect(exoPlayer, playbackSpeed) {
+        exoPlayer.setPlaybackSpeed(playbackSpeed)
+    }
+
+    // Orientasi skrin & immersive system bars
+    LaunchedEffect(orientationMode) {
+        activity?.requestedOrientation = orientationMode.requestedOrientation
+    }
+
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val insetsController = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        insetsController?.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController?.hide(WindowInsetsCompat.Type.systemBars())
+
+        onDispose {
+            insetsController?.show(WindowInsetsCompat.Type.systemBars())
+            if (window != null) {
+                val params = window.attributes
+                params.screenBrightness = initialBrightness
+                window.attributes = params
+            }
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    // Jeda apabila aplikasi ke latar (melainkan dalam mod PiP) & simpan posisi
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    val p = latestPlayer
+                    viewModel.saveProgress(p.currentPosition, p.duration.coerceAtLeast(0L))
+                    if (!latestInPip) {
+                        p.pause()
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Kemas kini posisi UI HANYA semasa kawalan kelihatan (minimum recomposition SurfaceView)
+    LaunchedEffect(controlsVisible, isPlaying, isUserDraggingSeek, exoPlayer) {
+        while (controlsVisible && !isInPipMode) {
+            if (!isUserDraggingSeek) {
+                positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+                durationMs = exoPlayer.duration.coerceAtLeast(0L)
+            }
+            delay(350L)
+        }
+    }
+
+    // Simpan posisi tontonan ke Room DB secara senyap setiap 5 saat semasa sedang main
+    LaunchedEffect(isPlaying, currentVideo?.uri, exoPlayer) {
+        while (isPlaying) {
+            delay(5_000L)
+            viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+        }
+    }
+
+    // Sorok kawalan automatik selepas ~3 saat tanpa sentuhan
+    LaunchedEffect(controlsVisible, isPlaying, controlsTouchTick, sheetTab, isLocked) {
+        if (controlsVisible && isPlaying && !isLocked && sheetTab == null && errorState == null) {
+            delay(3_200L)
+            controlsVisible = false
+        }
+    }
+
+    // Sorok ikon buka kunci automatik selepas ~3 saat
+    LaunchedEffect(showUnlockButton, isLocked) {
+        if (showUnlockButton && isLocked) {
+            delay(3_000L)
+            showUnlockButton = false
+        }
+    }
+
+    // Sorok lencana double-tap selepas seketika
+    LaunchedEffect(doubleTapBadge) {
+        if (doubleTapBadge != null) {
+            delay(750L)
+            doubleTapBadge = null
+        }
+    }
+
+    fun performExit() {
+        viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+        exoPlayer.pause()
+        onBack()
+    }
+
+    fun performSeekDelta(deltaMs: Long) {
+        val dur = exoPlayer.duration.coerceAtLeast(0L)
+        val rawTarget = exoPlayer.currentPosition + deltaMs
+        val target = if (dur > 0L) rawTarget.coerceIn(0L, dur) else rawTarget.coerceAtLeast(0L)
+        exoPlayer.seekTo(target)
+        positionMs = target
+        controlsTouchTick++
+    }
+
+    fun adjustBrightnessBy(deltaFraction: Float) {
+        val window = activity?.window ?: return
+        if (activeBrightness < 0f) {
+            val sysVal = runCatching {
+                Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+            }.getOrDefault(128)
+            activeBrightness = (sysVal / 255f).coerceIn(0.05f, 1f)
+        }
+        val next = (activeBrightness + deltaFraction).coerceIn(0.02f, 1.0f)
+        activeBrightness = next
+        val attrs = window.attributes
+        attrs.screenBrightness = next
+        window.attributes = attrs
+        gestureHud = GestureHudState.Brightness(next)
+    }
+
+    fun openExternalPlayer() {
+        val uri = currentVideo?.uri ?: return
+        val ok = runCatching {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(uri), currentVideo?.mimeType ?: "video/*")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(intent)
+        }.isSuccess
+        if (!ok) {
+            Toast.makeText(context, msgNoExternal, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .onSizeChanged { containerSize = it }
+    ) {
+        // Lapisan 1: SurfaceView stabil (tiada kawalan berat di dalamnya)
+        AndroidView(
+            factory = { ctx ->
+                (LayoutInflater.from(ctx).inflate(R.layout.view_player_surface, null) as PlayerView).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    resizeMode = aspectMode.resizeMode
+                    player = exoPlayer
+                    subtitleView?.apply {
+                        setApplyEmbeddedStyles(false)
+                        setStyle(PlayerEngineHelper.buildCaptionStyle(subtitleBgStyle))
+                        setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleSizeSp)
+                    }
+                    playerViewRef = this
+                }
+            },
+            update = { view ->
+                if (view.player !== exoPlayer) {
+                    view.player = exoPlayer
+                }
+                playerViewRef = view
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Lapisan 2: Gesture (hanya aktif apabila bukan PiP & tiada ralat)
+        if (!isInPipMode && errorState == null) {
+            val edgeMarginPx = with(density) { 36.dp.toPx() }
+            val jumpSeconds = viewModel.doubleTapSeekSeconds
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(isLocked) {
+                        detectTapGestures(
+                            onTap = {
+                                if (latestIsLocked) {
+                                    showUnlockButton = !showUnlockButton
+                                } else {
+                                    controlsVisible = !controlsVisible
+                                    if (controlsVisible) {
+                                        positionMs = latestPlayer.currentPosition.coerceAtLeast(0L)
+                                        durationMs = latestPlayer.duration.coerceAtLeast(0L)
+                                        controlsTouchTick++
+                                    }
+                                }
+                            },
+                            onDoubleTap = { offset ->
+                                if (latestIsLocked || containerSize.width <= 0) return@detectTapGestures
+                                val relX = offset.x / containerSize.width.toFloat()
+                                when {
+                                    relX < 0.38f -> {
+                                        performSeekDelta(-jumpSeconds * 1000L)
+                                        doubleTapBadge = false to jumpSeconds
+                                    }
+                                    relX > 0.62f -> {
+                                        performSeekDelta(jumpSeconds * 1000L)
+                                        doubleTapBadge = true to jumpSeconds
+                                    }
+                                    else -> {
+                                        if (latestPlayer.isPlaying) latestPlayer.pause() else latestPlayer.play()
+                                        controlsVisible = true
+                                        controlsTouchTick++
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    .pointerInput(isLocked, isInPipMode) {
+                        if (isLocked || isInPipMode) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
+                            val heightPx = containerSize.height.toFloat().coerceAtLeast(1f)
+
+                            // Abaikan sentuhan di tepi sistem (elak ganggu navigasi/status bar)
+                            if (down.position.y < edgeMarginPx ||
+                                down.position.y > heightPx - edgeMarginPx ||
+                                down.position.x < edgeMarginPx * 0.6f ||
+                                down.position.x > widthPx - edgeMarginPx * 0.6f ||
+                                latestSheetOpen
+                            ) {
+                                return@awaitEachGesture
+                            }
+
+                            var axis = ActiveDragAxis.NONE
+                            var accumDx = 0f
+                            var accumDy = 0f
+                            val touchSlop = viewConfiguration.touchSlop
+                            val startPosMs = latestPlayer.currentPosition.coerceAtLeast(0L)
+                            val totalDurMs = latestPlayer.duration.coerceAtLeast(0L)
+                            var seekTargetMs = startPosMs
+                            var volumeAccumulator = audioManager
+                                .getStreamVolume(AudioManager.STREAM_MUSIC)
+                                .toFloat() / maxVolume.toFloat()
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    if (axis == ActiveDragAxis.HORIZONTAL_SEEK && totalDurMs > 0L) {
+                                        latestPlayer.seekTo(seekTargetMs)
+                                        positionMs = seekTargetMs
+                                    }
+                                    gestureHud = null
+                                    break
+                                }
+
+                                val delta = change.positionChange()
+                                accumDx += delta.x
+                                accumDy += delta.y
+
+                                if (axis == ActiveDragAxis.NONE) {
+                                    if (abs(accumDx) > touchSlop || abs(accumDy) > touchSlop) {
+                                        axis = if (abs(accumDx) > abs(accumDy) * 1.15f) {
+                                            ActiveDragAxis.HORIZONTAL_SEEK
+                                        } else if (down.position.x < widthPx / 2f) {
+                                            ActiveDragAxis.VERTICAL_BRIGHTNESS
+                                        } else {
+                                            ActiveDragAxis.VERTICAL_VOLUME
+                                        }
+                                    }
+                                }
+
+                                when (axis) {
+                                    ActiveDragAxis.HORIZONTAL_SEEK -> {
+                                        if (totalDurMs > 0L) {
+                                            change.consume()
+                                            // Leret penuh skrin ~90 saat (halus & konsisten)
+                                            val maxSpanMs = minOf(totalDurMs, 90_000L).coerceAtLeast(15_000L)
+                                            val deltaMs = ((accumDx / widthPx) * maxSpanMs).toLong()
+                                            seekTargetMs = (startPosMs + deltaMs).coerceIn(0L, totalDurMs)
+                                            gestureHud = GestureHudState.Seek(
+                                                targetMs = seekTargetMs,
+                                                durationMs = totalDurMs,
+                                                deltaMs = seekTargetMs - startPosMs
+                                            )
+                                        }
+                                    }
+                                    ActiveDragAxis.VERTICAL_BRIGHTNESS -> {
+                                        change.consume()
+                                        val deltaFrac = -delta.y / (heightPx * 0.72f)
+                                        adjustBrightnessBy(deltaFrac)
+                                    }
+                                    ActiveDragAxis.VERTICAL_VOLUME -> {
+                                        change.consume()
+                                        val deltaFrac = -delta.y / (heightPx * 0.72f)
+                                        volumeAccumulator = (volumeAccumulator + deltaFrac).coerceIn(0f, 1f)
+                                        val targetStep = (volumeAccumulator * maxVolume).roundToInt()
+                                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetStep, 0)
+                                        gestureHud = GestureHudState.Volume(volumeAccumulator)
+                                    }
+                                    ActiveDragAxis.NONE -> Unit
+                                }
+                            }
+                        }
+                    }
+            )
+        }
+
+        // Penunjuk buffering ringan
+        if (isBuffering && errorState == null && !isInPipMode) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(44.dp)
+            )
+        }
+
+        // Lencana Double-Tap Undur / Maju
+        AnimatedVisibility(
+            visible = doubleTapBadge != null && !isInPipMode,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(
+                if (doubleTapBadge?.first == true) Alignment.CenterEnd else Alignment.CenterStart
+            )
+        ) {
+            doubleTapBadge?.let { (isForward, secs) ->
+                Surface(
+                    color = Color.Black.copy(alpha = 0.65f),
+                    shape = CircleShape,
+                    modifier = Modifier.padding(horizontal = 42.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = if (isForward) Icons.Rounded.FastForward else Icons.Rounded.FastRewind,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isForward) R.string.gesture_seek_forward else R.string.gesture_seek_back,
+                                secs
+                            ),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // Paparan HUD Gesture (Kecerahan / Bunyi / Seek Langsung)
+        gestureHud?.let { hud ->
+            if (!isInPipMode) {
+                GestureOverlayHud(
+                    hud = hud,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+
+        // Lapisan 3: Mod Terkunci (hanya ikon kecil buka kunci apabila disentuh)
+        if (isLocked && !isInPipMode && errorState == null) {
+            AnimatedVisibility(
+                visible = showUnlockButton,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .safeDrawingPadding()
+                    .padding(16.dp)
+            ) {
+                Surface(
+                    color = Color.Black.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.clickable {
+                        isLocked = false
+                        showUnlockButton = false
+                        controlsVisible = true
+                        controlsTouchTick++
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LockOpen,
+                            contentDescription = stringResource(R.string.player_unlock),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.player_locked_hint),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+        }
+
+        // Lapisan 4: Kawalan Pemain Penuh (disembunyikan dalam PiP / Kunci / Ralat)
+        AnimatedVisibility(
+            visible = controlsVisible && !isLocked && !isInPipMode && errorState == null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Scrim Atas
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = 0.78f), Color.Transparent)
+                            )
+                        )
+                )
+
+                // Scrim Bawah
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.86f))
+                            )
+                        )
+                )
+
+                // Bar Atas
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .safeDrawingPadding()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { performExit() }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = Color.White
+                        )
+                    }
+                    Text(
+                        text = currentVideo?.title.orEmpty(),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (decoderInfo.hasAnyDecoder) {
+                        val isSw = decoderInfo.badgeIsSw
+                        Surface(
+                            color = (if (isSw) StatusWarning else StatusSuccess).copy(alpha = 0.25f),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .clickable {
+                                    controlsTouchTick++
+                                    sheetTab = PlayerSheetTab.DECODER
+                                }
+                        ) {
+                            Text(
+                                text = stringResource(if (isSw) R.string.decoder_badge_sw else R.string.decoder_badge_hw),
+                                color = if (isSw) StatusWarning else StatusSuccess,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                    IconButton(onClick = {
+                        controlsTouchTick++
+                        sheetTab = PlayerSheetTab.AUDIO
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Audiotrack,
+                            contentDescription = stringResource(R.string.player_audio_tracks),
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = {
+                        controlsTouchTick++
+                        sheetTab = PlayerSheetTab.SUBTITLES
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Subtitles,
+                            contentDescription = stringResource(R.string.player_subtitles),
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = {
+                        controlsTouchTick++
+                        sheetTab = PlayerSheetTab.DECODER
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.action_more_options),
+                            tint = Color.White
+                        )
+                    }
+                }
+
+                // Kawalan Tengah
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    if (viewModel.hasPrevious()) {
+                        IconButton(
+                            onClick = {
+                                controlsTouchTick++
+                                viewModel.playPrevious(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.4f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipPrevious,
+                                contentDescription = stringResource(R.string.player_previous),
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { performSeekDelta(-viewModel.doubleTapSeekSeconds * 1000L) },
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.4f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Replay10,
+                            contentDescription = stringResource(R.string.player_rewind, viewModel.doubleTapSeekSeconds),
+                            tint = Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            controlsTouchTick++
+                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                        },
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { performSeekDelta(viewModel.doubleTapSeekSeconds * 1000L) },
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.4f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Forward10,
+                            contentDescription = stringResource(R.string.player_forward, viewModel.doubleTapSeekSeconds),
+                            tint = Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+
+                    if (viewModel.hasNext()) {
+                        IconButton(
+                            onClick = {
+                                controlsTouchTick++
+                                viewModel.playNext(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.4f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SkipNext,
+                                contentDescription = stringResource(R.string.player_next),
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Bar Bawah
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .safeDrawingPadding()
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    val shownPos = if (isUserDraggingSeek) dragSeekMs else positionMs
+                    val safeMax = durationMs.coerceAtLeast(1L).toFloat()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = FormatUtils.formatDuration(shownPos),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(52.dp)
+                        )
+                        Slider(
+                            value = shownPos.toFloat().coerceIn(0f, safeMax),
+                            onValueChange = { value ->
+                                isUserDraggingSeek = true
+                                dragSeekMs = value.toLong()
+                                controlsTouchTick++
+                            },
+                            onValueChangeFinished = {
+                                exoPlayer.seekTo(dragSeekMs)
+                                positionMs = dragSeekMs
+                                isUserDraggingSeek = false
+                                controlsTouchTick++
+                            },
+                            valueRange = 0f..safeMax,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = FormatUtils.formatDuration(durationMs),
+                            color = Color.White.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(52.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BottomActionItem(
+                            icon = Icons.Rounded.Lock,
+                            label = stringResource(R.string.player_lock),
+                            onClick = {
+                                isLocked = true
+                                showUnlockButton = true
+                                controlsVisible = false
+                            }
+                        )
+                        BottomActionItem(
+                            icon = Icons.Rounded.ScreenRotation,
+                            label = stringResource(
+                                when (orientationMode) {
+                                    OrientationMode.AUTO -> R.string.orient_auto
+                                    OrientationMode.LANDSCAPE -> R.string.orient_landscape
+                                    OrientationMode.PORTRAIT -> R.string.orient_portrait
+                                }
+                            ),
+                            onClick = {
+                                controlsTouchTick++
+                                viewModel.cycleOrientationMode()
+                            }
+                        )
+                        BottomActionItem(
+                            icon = Icons.Rounded.PictureInPictureAlt,
+                            label = "PiP",
+                            onClick = {
+                                val entered = pipController.requestEnterPip(
+                                    videoWidth = decoderInfo.videoWidth,
+                                    videoHeight = decoderInfo.videoHeight,
+                                    isPlaying = exoPlayer.isPlaying
+                                )
+                                if (!entered) {
+                                    Toast.makeText(context, msgPipUnavailable, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                        BottomActionItem(
+                            icon = Icons.Rounded.AspectRatio,
+                            label = stringResource(
+                                when (aspectMode) {
+                                    AspectMode.FIT -> R.string.aspect_fit
+                                    AspectMode.FILL -> R.string.aspect_fill
+                                    AspectMode.ZOOM -> R.string.aspect_zoom
+                                }
+                            ),
+                            onClick = {
+                                controlsTouchTick++
+                                viewModel.cycleAspectMode()
+                            }
+                        )
+                        BottomActionItem(
+                            icon = Icons.Rounded.Speed,
+                            label = PlayerEngineHelper.formatSpeedLabel(playbackSpeed),
+                            onClick = {
+                                controlsTouchTick++
+                                sheetTab = PlayerSheetTab.SPEED
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Lapisan Ralat Tanpa Crash
+        errorState?.let { err ->
+            if (!isInPipMode) {
+                PlayerErrorOverlay(
+                    errorState = err,
+                    video = currentVideo,
+                    onTrySoftwareMode = {
+                        Toast.makeText(context, msgSwitchingSw, Toast.LENGTH_SHORT).show()
+                        viewModel.switchDecoderMode(DecoderPreference.FORCE_SW, exoPlayer.currentPosition)
+                    },
+                    onRetry = {
+                        viewModel.clearError(exoPlayer.currentPosition)
+                        exoPlayer.prepare()
+                        exoPlayer.playWhenReady = true
+                    },
+                    onOpenExternal = { openExternalPlayer() },
+                    onBack = { performExit() }
+                )
+            }
+        }
+    }
+
+    // Dialog Resume (jika mod Tetapan = ASK_FIRST)
+    pendingResumeMs?.let { posMs ->
+        if (!isInPipMode) {
+            ResumePromptDialog(
+                positionMs = posMs,
+                onResume = {
+                    viewModel.confirmResumeFromPrompt()
+                    exoPlayer.seekTo(posMs)
+                    exoPlayer.playWhenReady = true
+                },
+                onRestart = {
+                    viewModel.dismissResumePromptRestart()
+                    exoPlayer.seekTo(0L)
+                    exoPlayer.playWhenReady = true
+                }
+            )
+        }
+    }
+
+    // Helaian Bawah (Audio / Sarikata / Kelajuan / Penyahkod & Info Codec)
+    sheetTab?.let { activeTab ->
+        PlayerOptionsBottomSheet(
+            initialTab = activeTab,
+            video = currentVideo,
+            audioTracks = audioTracks,
+            subtitleTracks = subtitleTracks,
+            subtitlesDisabled = subtitlesDisabled,
+            externalSubtitle = externalSubtitle,
+            subtitleSizeSp = subtitleSizeSp,
+            subtitleBgStyle = subtitleBgStyle,
+            playbackSpeed = playbackSpeed,
+            decoderPreference = decoderPreference,
+            decoderInfo = decoderInfo,
+            onSelectAudioTrack = { track ->
+                val group = exoPlayer.currentTracks.groups.getOrNull(track.groupIndex) ?: return@PlayerOptionsBottomSheet
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                    .addOverride(TrackSelectionOverride(group.mediaTrackGroup, track.trackIndex))
+                    .build()
+            },
+            onDisableSubtitles = {
+                subtitlesDisabled = true
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build()
+            },
+            onSelectSubtitleTrack = { track ->
+                subtitlesDisabled = false
+                val group = exoPlayer.currentTracks.groups.getOrNull(track.groupIndex) ?: return@PlayerOptionsBottomSheet
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .addOverride(TrackSelectionOverride(group.mediaTrackGroup, track.trackIndex))
+                    .build()
+            },
+            onPickExternalSubtitle = {
+                runCatching { openSubtitleLauncher.launch(arrayOf("*/*")) }
+                    .onFailure {
+                        Toast.makeText(context, msgInvalidSub, Toast.LENGTH_SHORT).show()
+                    }
+            },
+            onSubtitleSizeChange = { viewModel.setSubtitleTextSize(it) },
+            onSubtitleBgStyleChange = { viewModel.setSubtitleBgStyle(it) },
+            onSpeedSelected = { viewModel.setPlaybackSpeed(it) },
+            onDecoderModeSelected = { newMode ->
+                if (newMode != decoderPreference) {
+                    Toast.makeText(
+                        context,
+                        if (newMode == DecoderPreference.FORCE_SW) msgSwitchingSw else msgSwitchingHw,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    viewModel.switchDecoderMode(newMode, exoPlayer.currentPosition)
+                }
+            },
+            onDismiss = {
+                sheetTab = null
+                controlsTouchTick++
+            }
+        )
+    }
+}
+
+@Composable
+private fun BottomActionItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(21.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.9f),
+            fontSize = 10.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun GestureOverlayHud(
+    hud: GestureHudState,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color.Black.copy(alpha = 0.72f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+    ) {
+        when (hud) {
+            is GestureHudState.Brightness -> {
+                val percent = (hud.fraction * 100f).roundToInt().coerceIn(0, 100)
+                Column(
+                    modifier = Modifier
+                        .width(148.dp)
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Brightness6,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        text = "${stringResource(R.string.gesture_brightness)} $percent%",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LinearProgressIndicator(
+                        progress = { hud.fraction.coerceIn(0f, 1f) },
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.White.copy(alpha = 0.25f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            is GestureHudState.Volume -> {
+                val percent = (hud.fraction * 100f).roundToInt().coerceIn(0, 100)
+                Column(
+                    modifier = Modifier
+                        .width(148.dp)
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (percent == 0) Icons.AutoMirrored.Rounded.VolumeMute else Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        text = "${stringResource(R.string.gesture_volume)} $percent%",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LinearProgressIndicator(
+                        progress = { hud.fraction.coerceIn(0f, 1f) },
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.White.copy(alpha = 0.25f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            is GestureHudState.Seek -> {
+                val sign = if (hud.deltaMs >= 0L) "+" else "-"
+                val absDelta = FormatUtils.formatDuration(abs(hud.deltaMs))
+                Column(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${FormatUtils.formatDuration(hud.targetMs)} / ${FormatUtils.formatDuration(hud.durationMs)}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "$sign$absDelta",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}

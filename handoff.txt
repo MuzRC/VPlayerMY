@@ -21,7 +21,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Nama Aplikasi      : VPlayerMY
 - Repositori GitHub  : https://github.com/MuzRC/VPlayerMY
 - Package ID         : com.muzrc.vplayermy (Disahkan)
-- Susunan Teknologi  : Kotlin 2.0.21 + Jetpack Compose (BOM 2024.12.01) + Material 3 + Media3 1.5.1 + Room 2.6.1 + Coil Video 2.7.0 + Sambungan FFmpeg (Fasa 3)
+- Susunan Teknologi  : Kotlin 2.0.21 + Jetpack Compose (BOM 2024.12.01) + Material 3 + Media3 1.5.1 + NextLib FFmpeg (nextlib-media3ext 1.5.1-0.9.0) + SurfaceView + Room 2.6.1 + Coil Video 2.7.0
 - Sasaran SDK        : minSdk = 26 (Android 8.0 Oreo), compileSdk = 35, targetSdk = 35
 - Strategi ABI       : Split APK (arm64-v8a + armeabi-v7a) (Disahkan)
 - Bahasa UI          : Dwibahasa penuh (Bahasa Melayu lalai + English + Ikut Sistem) (Disahkan)
@@ -58,6 +58,9 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               │   │   ├── FormatUtils.kt
 │           │               │   │   ├── MediaPermissionHelper.kt
 │           │               │   │   └── MediaStoreScanner.kt
+│           │               │   ├── player
+│           │               │   │   ├── PipController.kt
+│           │               │   │   └── PlayerEngineHelper.kt
 │           │               │   └── prefs
 │           │               │       └── AppPreferences.kt
 │           │               ├── data
@@ -84,7 +87,9 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │                   │   │   ├── FoldersScreen.kt
 │           │                   │   │   └── FoldersViewModel.kt
 │           │                   │   ├── player
-│           │                   │   │   └── PlayerPlaceholderScreen.kt
+│           │                   │   │   ├── PlayerScreen.kt
+│           │                   │   │   ├── PlayerSheetsAndDialogs.kt
+│           │                   │   │   └── PlayerViewModel.kt
 │           │                   │   ├── settings
 │           │                   │   │   └── SettingsScreen.kt
 │           │                   │   └── videos
@@ -98,6 +103,8 @@ HANDOFF AI - PROJEK VPLAYERMY
 │               ├── drawable
 │               │   ├── ic_launcher_background.xml
 │               │   └── ic_launcher_foreground.xml
+│               ├── layout
+│               │   └── view_player_surface.xml
 │               ├── mipmap-anydpi-v26
 │               │   ├── ic_launcher.xml
 │               │   └── ic_launcher_round.xml
@@ -116,7 +123,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 ├── handoff.txt
 └── settings.gradle.kts
 
-36 directories, 44 files
+38 directories, 49 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -180,41 +187,53 @@ HANDOFF AI - PROJEK VPLAYERMY
   * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerPlaceholderScreen.kt
   * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsScreen.kt
 - Hotfix Workflow CI #1 (2026-12-29):
-  * [DIUBAH]   .github/workflows/build-apk.yml (export APP_VERSION & VERSION_CODE dalam Langkah 3 sebelum blok Python)
+  * [DIUBAH]   .github/workflows/build-apk.yml (export APP_VERSION & VERSION_CODE dalam Langkah 3)
   * [DIUBAH]   handoff.txt
 - Hotfix Workflow CI #2 (2026-12-29):
-  * [DIUBAH]   .github/workflows/build-apk.yml (Langkah 5 tukar sed ke Python selamat untuk kekalkan tanda petikan versionName; Langkah 6 jana Gradle wrapper 8.11.1 dalam folder sementara terasing supaya app/build.gradle.kts tidak dinilai oleh Gradle 9.x; Langkah 8 baiki penapis find ke '*-signed.apk' supaya fail '*-unsigned.apk' tidak tersingkir; Langkah 10 tambah --autostash pada git pull --rebase)
+  * [DIUBAH]   .github/workflows/build-apk.yml (Langkah 5 Python regex versionName; Langkah 6 Gradle Wrapper 8.11.1 terasing; Langkah 8 penapis '*-signed.apk'; Langkah 10 --autostash)
   * [DIUBAH]   handoff.txt
+- Fasa 3 (2026-12-29):
+  * [DIUBAH]   gradle/libs.versions.toml (tambah nextlib-media3ext 1.5.1-0.9.0)
+  * [DIUBAH]   app/build.gradle.kts (tambah implementation(libs.nextlib.media3ext))
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/MainActivity.kt (sokongan PiP natif API 26+ & RemoteAction Play/Pause)
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/navigation/VPlayerNavGraph.kt (sambung PlayerScreen + folderId)
+  * [DIUBAH]   app/src/main/res/values/strings.xml
+  * [DIUBAH]   app/src/main/res/values-ms/strings.xml
+  * [DIUBAH]   handoff.txt
+  * [DITAMBAH] app/src/main/res/layout/view_player_surface.xml
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PipController.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerSheetsAndDialogs.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt
+  * [DIPADAM]  app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerPlaceholderScreen.kt (buang melalui rm di Termux)
 
 ====================================================================
 [PELAN FASA PEMBANGUNAN BERFASA]
 ====================================================================
 - Fasa 0 : Penyediaan workflow GitHub Actions (.github/workflows/build-apk.yml) & fail handoff.txt. [SELESAI]
 - Fasa 1 : Rangka asas projek Gradle (Split ABI arm64-v8a & armeabi-v7a), AndroidManifest.xml, FileProvider, ikon adaptif, dwibahasa BM/EN, LocaleHelper, AppPreferences, tema Gelap/AMOLED/Sistem, VPlayerApp & MainActivity. [SELESAI]
-- Fasa 2 : Lapisan data tempatan (Room DB resume/status/folder tersembunyi, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, kongsi & padam Android 11+), Skrin Folder (carian global, kad Sambung Tonton, susun, Senarai/Grid, sembunyi folder), Skrin Senarai Video (carian dalam folder, susun, Senarai/Grid, info/tonton/kongsi/padam), Pratonton Pemain (sedia diganti Fasa 3), Skrin Tetapan ringkas & navigasi utama. [SELESAI]
-- Hotfix CI #1 : Pembaikan KeyError 'APP_VERSION' / 'VERSION_CODE' dalam Langkah 3 .github/workflows/build-apk.yml. [SELESAI]
-- Hotfix CI #2 : Pembaikan tanda petikan versionName (Langkah 5), penjanaan Gradle Wrapper 8.11.1 terasing (Langkah 6), penapis fail *-unsigned.apk (Langkah 8), dan --autostash pada git pull --rebase (Langkah 10). [SELESAI]
-- Fasa 3 : Enjin main balik Media3 + sambungan FFmpeg (NextLib) + SurfaceView, Skrin Pemain Video penuh (gesture kecerahan/bunyi/seek, double-tap, kunci skrin, putar skrin, nisbah aspek, kelajuan, PiP, trek audio & sarikata dalaman/SRT/VTT, Bottom Sheet, auto fallback HW->SW & pengendali ralat tanpa crash).
-- Fasa 4 : Skrin Tetapan (5 bahagian lengkap), diagnostik decoder perkakasan peranti, semakan kebenaran storan/pemasangan, serta modul Kemas Kini Manual dalam aplikasi (GitHubUpdateManager pilih ABI automatik dari version.json + ApkDownloadService Foreground + PARTIAL_WAKE_LOCK untuk muat turun screen-off + auto-install bebas install freeze).
+- Fasa 2 : Lapisan data tempatan (Room DB, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, kongsi & padam Android 11+), Skrin Folder, Skrin Senarai Video, Skrin Tetapan ringkas & navigasi utama. [SELESAI]
+- Hotfix CI #1 & #2 : Pembaikan KeyError env, tanda petikan versionName, Gradle Wrapper 8.11.1 terasing, penapis *-signed.apk, dan rebase --autostash. [SELESAI]
+- Fasa 3 : Enjin main balik Media3 + sambungan FFmpeg (NextLib) + SurfaceView, Skrin Pemain Video penuh (gesture kecerahan/bunyi/seek tanpa konflik, double-tap, kunci skrin, putar skrin, nisbah aspek Fit/Fill/Zoom, kelajuan 0.5x-2.0x, PiP natif + RemoteAction, trek audio & sarikata dalaman/SRT/VTT SAF, gaya & saiz teks sarikata, Bottom Sheet, lencana HW/SW, auto fallback HW->SW & pengendali ralat tanpa crash). [SELESAI]
+- Fasa 4 : Skrin Tetapan (5 bahagian lengkap: Main Balik, Paparan, Sarikata, Pustaka & Storan, Tentang Aplikasi), diagnostik decoder perkakasan peranti, semakan kebenaran storan/pemasangan, serta modul Kemas Kini Manual dalam aplikasi (GitHubUpdateManager pilih ABI automatik dari version.json + ApkDownloadService Foreground + PARTIAL_WAKE_LOCK untuk muat turun screen-off + auto-install bebas install freeze).
 
 ====================================================================
 REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0: Penjanaan .github/workflows/build-apk.yml dan handoff.txt awal.
-- Fasa 1: Penjanaan penuh rangka asas Android projek VPlayerMY (com.muzrc.vplayermy) dengan Split ABI (arm64-v8a & armeabi-v7a), dwibahasa BM/EN, tema Gelap/AMOLED/Sistem.
-- Fasa 2: Penjanaan penuh pustaka video tempatan (Room DB v1, MediaStoreScanner API 26-35, MediaPermissionHelper termasuk Android 14+ akses terpilih, padam fail via MediaStore.createDeleteRequest/RecoverableSecurityException, kongsi fail, SAF OpenDocument, ACTION_VIEW, Coil VideoFrameDecoder had cache 45 MB), Skrin Folder, Skrin Senarai Video, Pratonton Pemain (ujian resume Room + buka pemain luar sementara), Skrin Tetapan ringkas, dan VPlayerNavGraph.
-- Hotfix Workflow CI #1: Menambah export APP_VERSION dan VERSION_CODE dalam Langkah 3 .github/workflows/build-apk.yml sebelum blok Python.
-- Hotfix Workflow CI #2:
-  * Langkah 5: Menggantikan sed kepada skrip Python regex (re.subn) yang mengekalkan tanda petikan berganda pada versionName dan menyemak penggantian berjaya (code_count >= 1, name_count >= 1).
-  * Langkah 6: Menjana Gradle Wrapper 8.11.1 di dalam folder sementara kosong (mktemp -d + touch settings.gradle.kts + --no-daemon) supaya app/build.gradle.kts tidak lagi dinilai oleh Gradle 9.9.4 pada runner CI, lalu menyalin gradlew, gradlew.bat, dan gradle/wrapper/ ke folder projek.
-  * Langkah 8: Membetulkan penapis find daripada '*signed*.apk' kepada '*-signed.apk' supaya fail output Split ABI '*-unsigned.apk' tidak tersingkir sebelum zipalign & apksigner.
-  * Langkah 10: Menambah --autostash pada git pull --rebase agar tidak tersekat oleh perubahan sementara app/build.gradle.kts.
+- Fasa 0, Fasa 1, Fasa 2, Hotfix CI #1 & #2 selesai.
+- Fasa 3:
+  * Integrasi NextLib FFmpeg (nextlib-media3ext 1.5.1-0.9.0) bersama Media3 ExoPlayer 1.5.1 & layout XML PlayerView (surface_type="surface_view") untuk kecekapan bateri dan fallback HW->SW automatik.
+  * PipController & kemas kini MainActivity untuk sokongan Picture-in-Picture natif (API 26+) dengan nisbah aspek terhad selamat dan butang RemoteAction Play/Pause.
+  * PlayerEngineHelper untuk binaan NextRenderersFactory (AUTO_HW_FIRST / FORCE_SW), pengesanan tepat decoder HW vs SW (MediaCodecList API 29+ & heuristik Android 8/9), pengekstrakan trek audio/sarikata, gaya sarikata CaptionStyleCompat, dan pengesanan sarikata luaran SRT/VTT.
+  * PlayerViewModel untuk senarai main folder (Sebelum/Seterusnya), pengurusan ResumeBehavior Room DB (terus sambung / tanya dahulu / mula semula), penukaran penyahkod HW/SW tanpa kehilangan posisi, serta pengurusan ralat tanpa crash.
+  * PlayerScreen & PlayerSheetsAndDialogs dengan gesture konflik-sifar (kecerahan kiri, bunyi kanan, seek mendatar tengah, margin tepi selamat), double-tap undur/maju, mod terkunci, putar skrin (Auto/Landskap/Potret), nisbah aspek (Fit/Fill/Zoom), kelajuan (0.5x-2.0x), Bottom Sheet (Audio, Sarikata + SAF SRT/VTT + saiz & latar, Kelajuan, Penyahkod/Info Codec), lencana HW/SW, serta skrin ralat dengan butang "Cuba Mod Perisian (SW)".
+  * Penggantian PlayerPlaceholderScreen dengan PlayerScreen dalam VPlayerNavGraph.
 
 ### 2. SEDANG DILAKSANAKAN
-- Hotfix Workflow CI #2 siap untuk diekstrak ke repositori VPlayerMY dan di-push ke branch main melalui Termux bagi menguji binaan penuh Split APK (arm64-v8a & armeabi-v7a) serta penerbitan GitHub Release dan version.json.
+- Fasa 3 siap untuk diekstrak ke repositori VPlayerMY (bersama pembuangan fail lama PlayerPlaceholderScreen.kt di Termux), di-push ke branch main, dan diuji binaan Split APK automatik di GitHub Actions (termasuk pengesahan resolusi dependensi nextlib-media3ext:1.5.1-0.9.0) serta ujian main balik pada Realme 9i & tablet Android 8.
 
 ### 3. DALAM PERANCANGAN
-- Fasa 3: Mengintegrasikan sambungan FFmpeg (NextLib) + Media3 ExoPlayer + SurfaceView dan menggantikan PlayerPlaceholderScreen dengan Skrin Pemain Video penuh (gesture, kunci skrin, nisbah aspek, kelajuan, PiP, audio/sarikata dalaman & SRT/VTT, Bottom Sheet, fallback HW->SW).
-- Fasa 4: Melengkapkan Skrin Tetapan 5 bahagian, diagnostik decoder perkakasan, serta modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK untuk muat turun screen-off, auto-install, bebas install freeze).
+- Fasa 4: Melengkapkan Skrin Tetapan 5 bahagian (Main Balik, Paparan, Sarikata, Pustaka & Storan, Tentang Aplikasi), diagnostik decoder perkakasan peranti, serta modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK untuk muat turun screen-off, pilihan ABI automatik dari version.json, auto-install selepas muat turun, bebas install freeze).

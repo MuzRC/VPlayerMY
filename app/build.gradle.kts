@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.common)
+    implementation(libs.nextlib.media3ext)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)

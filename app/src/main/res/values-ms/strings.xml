@@ -103,15 +103,84 @@
     <string name="status_in_progress">Sedang Ditonton (%1$s)</string>
     <string name="status_unwatched">Belum Ditonton</string>
 
-    <!-- Pratonton Pemain (Fasa 2 -> Enjin Penuh Fasa 3) -->
-    <string name="player_phase3_badge">Pratonton Fasa 2 • Enjin masuk Fasa 3</string>
-    <string name="player_phase3_notice">Enjin main balik asli Media3 + FFmpeg + SurfaceView (gesture, sarikata, PiP, suis HW/SW) akan dimasukkan dalam Fasa 3. Navigasi, simpanan resume Room, dan semakan metadata fail sudah aktif.</string>
-    <string name="player_saved_resume">Posisi Resume Disimpan</string>
-    <string name="player_test_save_progress">Simpan Ujian Resume (+30s)</string>
-    <string name="player_test_reset_progress">Tetap Semula Posisi Resume</string>
-    <string name="player_open_external">Buka Dengan Pemain Luar</string>
-    <string name="player_msg_resume_saved">Posisi resume disimpan dalam Room DB</string>
+    <!-- Kawalan Pemain Video Fasa 3 -->
+    <string name="player_play">Main</string>
+    <string name="player_pause">Jeda</string>
+    <string name="player_rewind">Undur %1$ds</string>
+    <string name="player_forward">Maju %1$ds</string>
+    <string name="player_previous">Video sebelum</string>
+    <string name="player_next">Video seterusnya</string>
+    <string name="player_lock">Kunci skrin</string>
+    <string name="player_unlock">Buka kunci skrin</string>
+    <string name="player_rotate">Putar skrin</string>
+    <string name="player_pip">Picture-in-Picture</string>
+    <string name="player_aspect">Nisbah aspek</string>
+    <string name="player_speed">Kelajuan main balik</string>
+    <string name="player_audio_tracks">Audio</string>
+    <string name="player_subtitles">Sarikata</string>
+    <string name="player_options_title">Pilihan Pemain</string>
+    <string name="player_locked_hint">Skrin dikunci • Ketik ikon kunci untuk buka</string>
+
+    <!-- Mod Nisbah Aspek & Orientasi -->
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_zoom">Zoom</string>
+    <string name="orient_auto">Auto</string>
+    <string name="orient_landscape">Landskap</string>
+    <string name="orient_portrait">Potret</string>
+
+    <!-- Paparan Gesture -->
+    <string name="gesture_brightness">Kecerahan</string>
+    <string name="gesture_volume">Kelantangan</string>
+    <string name="gesture_seek_back">-%1$ds</string>
+    <string name="gesture_seek_forward">+%1$ds</string>
+
+    <!-- Audio, Sarikata & Helaian Bawah -->
+    <string name="tab_audio">Audio</string>
+    <string name="tab_subtitles">Sarikata</string>
+    <string name="tab_speed">Kelajuan</string>
+    <string name="tab_decoder">Penyahkod</string>
+    <string name="track_none_found">Tiada trek ditemui dalam fail ini</string>
+    <string name="track_default_audio">Trek audio %1$d</string>
+    <string name="track_default_subtitle">Sarikata %1$d</string>
+    <string name="track_unsupported">Tidak disokong</string>
+    <string name="subtitle_off">Tutup</string>
+    <string name="subtitle_load_external">Muat Sarikata Luaran (SRT / VTT)</string>
+    <string name="subtitle_external_loaded">Dimuat: %1$s</string>
+    <string name="subtitle_external_invalid">Sila pilih fail sarikata .srt atau .vtt yang sah</string>
+    <string name="subtitle_size_label">Saiz Teks: %1$d sp</string>
+    <string name="subtitle_bg_label">Gaya Latar Belakang</string>
+    <string name="subtitle_bg_transparent">Telus</string>
+    <string name="subtitle_bg_semi_dark">Separa Gelap</string>
+    <string name="subtitle_bg_drop_shadow">Bayang Teks</string>
+
+    <!-- Penyahkod & Info Codec -->
+    <string name="decoder_mode_label">Mod Penyahkod</string>
+    <string name="decoder_mode_auto_hw">Auto (HW Dahulu)</string>
+    <string name="decoder_mode_force_sw">Paksa SW (FFmpeg)</string>
+    <string name="decoder_badge_hw">HW</string>
+    <string name="decoder_badge_sw">SW</string>
+    <string name="decoder_video_label">Penyahkod Video</string>
+    <string name="decoder_audio_label">Penyahkod Audio</string>
+    <string name="decoder_codec_info">Info Codec</string>
+    <string name="decoder_video_format">Format Video</string>
+    <string name="decoder_audio_format">Format Audio</string>
+    <string name="decoder_active_none">Sedang dimulakan…</string>
+    <string name="decoder_switching_sw">Menukar ke Mod Perisian (SW)…</string>
+    <string name="decoder_switching_hw">Menukar ke Mod Auto Perkakasan (HW)…</string>
+
+    <!-- Resume & Pengurusan Ralat -->
+    <string name="resume_dialog_title">Sambung Tontonan?</string>
+    <string name="resume_dialog_body">Anda berhenti pada %1$s. Sambung dari posisi terakhir?</string>
+    <string name="resume_dialog_continue">Sambung</string>
+    <string name="resume_dialog_restart">Mula Semula</string>
+    <string name="player_error_title">Ralat Main Balik</string>
+    <string name="player_error_body">Gagal memainkan video ini menggunakan penyahkod semasa.</string>
+    <string name="player_error_try_sw">Cuba Mod Perisian (SW)</string>
+    <string name="player_error_retry">Cuba Semula</string>
+    <string name="player_error_open_external">Buka Dengan Pemain Luar</string>
     <string name="player_msg_no_external_app">Tiada aplikasi pemain video luar tersedia</string>
+    <string name="player_pip_unavailable">Picture-in-Picture tidak tersedia pada peranti ini atau dimatikan dalam tetapan sistem</string>
 
     <!-- Tetapan (Ringkas Fasa 2 -> Lengkap Fasa 4) -->
     <string name="section_library_storage">Pustaka &amp; Storan</string>
