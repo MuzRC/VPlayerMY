@@ -144,11 +144,14 @@ HANDOFF AI - PROJEK VPLAYERMY
 ====================================================================
 - Fasa 0 hingga Fasa 4 + Hotfix CI #1/#2 + Hotfix Dependensi + Hotfix MJPEG AVI: selesai (41 direktori, 56 fail).
 - Kemas Kini Zoom Digital & Auto-Fallback HW->SW (2026-12-29):
-  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt (utama MjpegVideoRenderer dalam mod Auto HW khusus untuk video/mjpeg + pemalar ZOOM_STEPS 1.0x-4.0x & formatZoomLabel)
-  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt (keadaan zoomScale/panX/panY, cycleZoom, updateZoomAndPan, resetZoom, tryAutoFallbackToSoftware, dan reset mod penyahkod/zoom setiap tukar video)
-  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt (butang Zoom kitar pantas 1.0x->1.5x->2.0x->3.0x->4.0x->1.0x di bar bawah, cip Reset Zoom segera, pinch-to-zoom 2 jari + pan 1 jari semasa dizum tanpa membesarkan sarikata, serta auto-fallback HW->SW jika codec gagal/kaku >2.8s)
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt
   * [DIUBAH] app/src/main/res/values/strings.xml
   * [DIUBAH] app/src/main/res/values-ms/strings.xml
+  * [DIUBAH] handoff.txt
+- Hotfix Kompilasi PlayerEngineHelper (2026-12-29):
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt (tambah import androidx.media3.exoplayer.Renderer dan tetapkan arrayOf<Renderer>(mjpegRenderer) + baseRenderers secara eksplisit bagi menyelesaikan ralat invarian Array Kotlin pada baris 117)
   * [DIUBAH] handoff.txt
 
 ====================================================================
@@ -161,21 +164,21 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Fasa 4 : Skrin Tetapan 5 bahagian lengkap, diagnostik penyahkod perkakasan peranti, semakan kebenaran, dan modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK screen-off + padanan ABI automatik + auto-install bebas install freeze). [SELESAI]
 - Hotfix MJPEG AVI : MjpegVideoRenderer natif + pengesanan PCM AudioSink + label tab potret. [SELESAI]
 - Kemas Kini Zoom & Auto-Fallback HW->SW : Butang Zoom kitar pantas (1.0x-4.0x), pinch-to-zoom 2 jari, pan 1 jari semasa dizum, cip Reset 1.0x, keutamaan MjpegVideoRenderer dalam mod Auto HW, dan auto-fallback HW->SW automatik pada ralat/kaku. [SELESAI]
+- Hotfix Kompilasi PlayerEngineHelper : Pembaikan jenis tatasusunan arrayOf<Renderer>(mjpegRenderer) + baseRenderers pada createRenderersFactory. [SELESAI]
 
 ====================================================================
 REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0 hingga Fasa 4 MVP v1.0 & Hotfix MJPEG AVI selesai.
-- Kemas Kini Zoom Digital & Auto-Fallback HW->SW:
-  * Menambah butang Zoom kitar pantas (1.0x -> 1.5x -> 2.0x -> 3.0x -> 4.0x -> 1.0x) di bar bawah pemain dengan ikon ZoomIn, paparan tahap langsung semasa dizum, dan cip Reset segera di bahagian atas apabila zoom > 1.0x.
-  * Menambah sokongan cubit 2 jari (pinch-to-zoom bebas 1.0x-4.0x) dan seret 1 jari (pan) semasa video dizum tanpa menjejaskan saiz/kedudukan sarikata serta reset automatik semasa tukar video atau masuk PiP.
-  * Meletakkan MjpegVideoRenderer di hadapan baseRenderers dalam mod Auto (HW Dahulu) supaya trek video/mjpeg dashcam terus main tanpa perlu tukar SW secara manual, manakala codec biasa (AVC/HEVC/VP9/AV1) kekal melalui HW MediaCodec.
-  * Menambah mekanisme auto-fallback HW -> SW (FFmpeg) sekali bagi setiap video dalam PlayerScreen & PlayerViewModel apabila berlaku ralat decoder, codec tidak disokong, atau tiada bingkai pertama selepas 2.8 saat (tanpa mengubah tetapan lalai pengguna).
+- Fasa 0 hingga Fasa 4 MVP v1.0, Hotfix MJPEG AVI, dan Kemas Kini Zoom Digital & Auto-Fallback HW->SW selesai.
+- Hotfix Kompilasi PlayerEngineHelper:
+  * Menambah import `androidx.media3.exoplayer.Renderer` dalam `PlayerEngineHelper.kt`.
+  * Menetapkan jenis `mjpegRenderer: Renderer` dan `arrayOf<Renderer>(mjpegRenderer) + baseRenderers` supaya gabungan tatasusunan lulus semakan jenis invarian Kotlin dalam `:app:compileReleaseKotlin`.
+  * Mengemas kini `handoff.txt` dengan 9 peraturan teras kekal serta rekod perubahan fail terkini.
 
 ### 2. SEDANG DILAKSANAKAN
-- Pakej Kemas Kini Zoom & Auto-Fallback HW->SW siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji pada fail AVI dashcam (dalam mod Auto tanpa tukar manual ke SW) serta ujian zoom/pan dan kemas kini manual dalam aplikasi.
+- Hotfix Kompilasi `PlayerEngineHelper.kt` siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch `main` melalui Termux, dan diuji binaan penuh Split APK (`arm64-v8a` & `armeabi-v7a`) di GitHub Actions serta ujian AVI dashcam (mod Auto), butang Zoom kitar pantas, dan kemas kini manual dalam aplikasi.
 
 ### 3. DALAM PERANCANGAN (PASCA-MVP v1.0)
 - Ujian penuh pada tablet Android 8 (MediaTek) serta ujian butang Kemas Kini Manual dalam aplikasi.

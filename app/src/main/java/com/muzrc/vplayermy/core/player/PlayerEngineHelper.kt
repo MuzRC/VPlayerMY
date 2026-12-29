@@ -15,6 +15,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
@@ -109,12 +110,12 @@ object PlayerEngineHelper {
                 textRendererOutput,
                 metadataRendererOutput
             )
-            val mjpegRenderer = MjpegVideoRenderer(eventHandler, videoRendererEventListener)
+            val mjpegRenderer: Renderer = MjpegVideoRenderer(eventHandler, videoRendererEventListener)
             // Dalam mod Auto (HW Dahulu), letakkan MjpegVideoRenderer di hadapan supaya trek
             // video/mjpeg dashcam tidak dirampas oleh MediaCodec yang kaku, manakala codec lain
             // (AVC/HEVC/VP9/AV1) tetap melalui laluan HW seperti biasa.
             if (decoderPreference == DecoderPreference.AUTO_HW_FIRST) {
-                arrayOf(mjpegRenderer) + baseRenderers
+                arrayOf<Renderer>(mjpegRenderer) + baseRenderers
             } else {
                 baseRenderers + mjpegRenderer
             }
