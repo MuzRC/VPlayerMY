@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VPlayerMY</string>
+    <string name="app_tagline">Pemain Video Ringan • Media3 + FFmpeg</string>
+
+    <!-- Rangka Fasa 1 & Diagnostik -->
+    <string name="phase1_badge">Fasa 1 • Rangka Asas Sedia</string>
+    <string name="phase1_title">Selamat Datang ke VPlayerMY</string>
+    <string name="phase1_subtitle">Struktur asas projek, binaan Split ABI, sokongan dwibahasa, dan tema gelap AMOLED telah aktif.</string>
+    <string name="section_device_build">Maklumat Binaan &amp; Peranti</string>
+    <string name="label_version">Versi</string>
+    <string name="label_build_code">Kod Binaan</string>
+    <string name="label_device_abi">ABI Disokong</string>
+    <string name="label_android_sdk">Android SDK</string>
+    <string name="label_external_uri">URI Video Masuk</string>
+    <string name="label_no_external_uri">Tiada (Buka seperti biasa atau pilih video dari Pengurus Fail)</string>
+
+    <!-- Kawalan Pantas Tema & Bahasa -->
+    <string name="section_theme">Tema Paparan</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_amoled">Hitam AMOLED</string>
+    <string name="theme_system">Ikut Sistem</string>
+
+    <string name="section_language">Bahasa Aplikasi</string>
+    <string name="lang_ms">Bahasa Melayu</string>
+    <string name="lang_en">English</string>
+    <string name="lang_system">Ikut Sistem</string>
+
+    <!-- Pelan Fasa -->
+    <string name="section_roadmap">Pelan MVP v1.0</string>
+    <string name="roadmap_phase1">Fasa 1: Rangka Gradle, Split ABI, Dwibahasa &amp; Tema AMOLED (Selesai)</string>
+    <string name="roadmap_phase2">Fasa 2: Pustaka Video Tempatan, MediaStore, SAF &amp; Cache Thumbnail (Seterusnya)</string>
+    <string name="roadmap_phase3">Fasa 3: Pemain Media3 + FFmpeg, Gesture, Sarikata &amp; PiP</string>
+    <string name="roadmap_phase4">Fasa 4: Tetapan, Diagnostik Decoder &amp; Kemas Kini Manual Dalam Aplikasi</string>
+
+    <!-- Navigasi Teras & Label Kongsi (Sedia Untuk Fasa Seterusnya) -->
+    <string name="nav_folders">Folder</string>
+    <string name="nav_settings">Tetapan</string>
+    <string name="action_search">Cari</string>
+    <string name="action_sort">Susun</string>
+    <string name="action_open_file">Buka Fail</string>
+    <string name="action_continue_watching">Sambung Tonton</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_share">Kongsi</string>
+    <string name="action_delete">Padam</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_confirm">Sahkan</string>
+    <string name="action_check_update">Semak Kemas Kini</string>
+</resources>
