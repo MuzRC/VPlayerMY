@@ -142,33 +142,14 @@ HANDOFF AI - PROJEK VPLAYERMY
 ====================================================================
 [REKOD PERUBAHAN STRUKTUR FAIL (PERATURAN #9)]
 ====================================================================
-- Fasa 0 (2026-12-29):
-  * [DITAMBAH] .github/workflows/build-apk.yml, handoff.txt
-- Fasa 1 (2026-12-29):
-  * [DITAMBAH] Rangka asas Gradle, Manifest, sumber ikon/tema/dwibahasa, VPlayerApp, MainActivity, LocaleHelper, AppPreferences, ui/theme/*
-  * [DIUBAH]   handoff.txt
-- Fasa 2 (2026-12-29):
-  * [DIUBAH]   AndroidManifest.xml, AppPreferences.kt, VPlayerApp.kt, MainActivity.kt, strings.xml (EN & MS), handoff.txt
-  * [DITAMBAH] Room DB, VideoModels, VideoRepository, FormatUtils, MediaPermissionHelper, MediaStoreScanner, komponen UI, VPlayerNavGraph, FoldersScreen/VM, VideoListScreen/VM, PlayerPlaceholderScreen, SettingsScreen
-- Hotfix Workflow CI #1 & #2 (2026-12-29):
-  * [DIUBAH]   .github/workflows/build-apk.yml, handoff.txt
-- Fasa 3 (2026-12-29):
-  * [DIUBAH]   gradle/libs.versions.toml, app/build.gradle.kts, MainActivity.kt, VPlayerNavGraph.kt, strings.xml (EN & MS), handoff.txt
-  * [DITAMBAH] view_player_surface.xml, PipController.kt, PlayerEngineHelper.kt, PlayerViewModel.kt, PlayerSheetsAndDialogs.kt, PlayerScreen.kt
-  * [DIPADAM]  PlayerPlaceholderScreen.kt
-- Hotfix Dependensi Fasa 3 (2026-12-29):
-  * [DIUBAH]   gradle/libs.versions.toml (media3 1.7.1, nextlib 1.7.1-0.9.0), settings.gradle.kts, handoff.txt
-- Fasa 4 (2026-12-29):
-  * [DIUBAH]   AndroidManifest.xml, AppPreferences.kt, PlayerViewModel.kt, SettingsScreen.kt, strings.xml (EN & MS), handoff.txt
-  * [DITAMBAH] HardwareDecoderDiagnostics.kt, GitHubUpdateManager.kt, ApkInstallerHelper.kt, ApkDownloadService.kt, UpdateDialog.kt, SettingsViewModel.kt
-- Hotfix Pemain MJPEG AVI & Diagnostik Codec (2026-12-29):
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/MjpegVideoRenderer.kt
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerSheetsAndDialogs.kt
-  * [DIUBAH]   app/src/main/res/values/strings.xml
-  * [DIUBAH]   app/src/main/res/values-ms/strings.xml
-  * [DIUBAH]   handoff.txt
+- Fasa 0 hingga Fasa 4 + Hotfix CI #1/#2 + Hotfix Dependensi + Hotfix MJPEG AVI: selesai (41 direktori, 56 fail).
+- Kemas Kini Zoom Digital & Auto-Fallback HW->SW (2026-12-29):
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt (utama MjpegVideoRenderer dalam mod Auto HW khusus untuk video/mjpeg + pemalar ZOOM_STEPS 1.0x-4.0x & formatZoomLabel)
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt (keadaan zoomScale/panX/panY, cycleZoom, updateZoomAndPan, resetZoom, tryAutoFallbackToSoftware, dan reset mod penyahkod/zoom setiap tukar video)
+  * [DIUBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt (butang Zoom kitar pantas 1.0x->1.5x->2.0x->3.0x->4.0x->1.0x di bar bawah, cip Reset Zoom segera, pinch-to-zoom 2 jari + pan 1 jari semasa dizum tanpa membesarkan sarikata, serta auto-fallback HW->SW jika codec gagal/kaku >2.8s)
+  * [DIUBAH] app/src/main/res/values/strings.xml
+  * [DIUBAH] app/src/main/res/values-ms/strings.xml
+  * [DIUBAH] handoff.txt
 
 ====================================================================
 [PELAN FASA PEMBANGUNAN BERFASA]
@@ -178,24 +159,24 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Fasa 2 : Room DB, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, Skrin Folder & Senarai Video. [SELESAI]
 - Fasa 3 : Enjin pemain Media3 1.7.1 + NextLib FFmpeg 1.7.1-0.9.0 + SurfaceView, gesture, kunci skrin, PiP, audio/sarikata & fallback HW/SW. [SELESAI]
 - Fasa 4 : Skrin Tetapan 5 bahagian lengkap, diagnostik penyahkod perkakasan peranti, semakan kebenaran, dan modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK screen-off + padanan ABI automatik + auto-install bebas install freeze). [SELESAI]
-- Hotfix MJPEG AVI : Penyahkod natif MjpegVideoRenderer (suntikan jadual Huffman DHT automatik + kitar semula inBitmap RGB_565), pengesanan PCM AudioSink & diagnostik trek codec terus daripada onTracksChanged, serta pembaikan label tab 'Penyahkod' di mod potret. [SELESAI]
+- Hotfix MJPEG AVI : MjpegVideoRenderer natif + pengesanan PCM AudioSink + label tab potret. [SELESAI]
+- Kemas Kini Zoom & Auto-Fallback HW->SW : Butang Zoom kitar pantas (1.0x-4.0x), pinch-to-zoom 2 jari, pan 1 jari semasa dizum, cip Reset 1.0x, keutamaan MjpegVideoRenderer dalam mod Auto HW, dan auto-fallback HW->SW automatik pada ralat/kaku. [SELESAI]
 
 ====================================================================
 REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0 hingga Fasa 4 MVP v1.0 selesai dan disahkan main balik AVC/H.264 & HEVC/H.265 melalui HW decoder (OMX.qcom.video.decoder.avc & hevc) pada peranti.
-- Hotfix MJPEG AVI & Diagnostik Codec:
-  * Mengenal pasti punca video dashcam Viidure (DCIM/Viidure/*.avi) gagal dimainkan: aliran video menggunakan vidsMJPG (video/mjpeg) dengan audio PCM 8kHz mono (wFormatTag=0x0001).
-  * Menambah MjpegVideoRenderer.kt (BaseRenderer video natif Media3) yang menyahkod bingkai video/mjpeg terus ke Surface menggunakan BitmapFactory (RGB_565 + kitar semula inBitmap untuk jimat RAM pada tablet Android 8), lengkap dengan suntikan jadual Huffman piawai (ISO/IEC 10918-1 Annex K) bagi bingkai MJPEG dashcam tanpa DHT dan penyelarasan masa A/V + langkauan bingkai jika lewat.
-  * Membungkus NextRenderersFactory melalui komposisi RenderersFactory dalam PlayerEngineHelper.kt supaya MjpegVideoRenderer didaftarkan tanpa menjejaskan laluan HW/SW codec lain (AVC/HEVC/VP9/AC3/DTS) serta melabel audio/raw sebagai PCM.
-  * Mengemas kini PlayerScreen.kt supaya Info Codec dan status PCM (AudioSink) diisi terus melalui onTracksChanged, dan memaparkan ralat eksplisit UNSUPPORTED_VIDEO_CODEC jika terdapat fail dengan codec tanpa penyahkod supaya tidak lagi kaku senyap di 00:00.
-  * Membaiki label 4 tab dalam PlayerSheetsAndDialogs.kt (labelMedium + ellipsis) supaya perkataan 'Penyahkod' tidak terpotong dalam orientasi potret.
+- Fasa 0 hingga Fasa 4 MVP v1.0 & Hotfix MJPEG AVI selesai.
+- Kemas Kini Zoom Digital & Auto-Fallback HW->SW:
+  * Menambah butang Zoom kitar pantas (1.0x -> 1.5x -> 2.0x -> 3.0x -> 4.0x -> 1.0x) di bar bawah pemain dengan ikon ZoomIn, paparan tahap langsung semasa dizum, dan cip Reset segera di bahagian atas apabila zoom > 1.0x.
+  * Menambah sokongan cubit 2 jari (pinch-to-zoom bebas 1.0x-4.0x) dan seret 1 jari (pan) semasa video dizum tanpa menjejaskan saiz/kedudukan sarikata serta reset automatik semasa tukar video atau masuk PiP.
+  * Meletakkan MjpegVideoRenderer di hadapan baseRenderers dalam mod Auto (HW Dahulu) supaya trek video/mjpeg dashcam terus main tanpa perlu tukar SW secara manual, manakala codec biasa (AVC/HEVC/VP9/AV1) kekal melalui HW MediaCodec.
+  * Menambah mekanisme auto-fallback HW -> SW (FFmpeg) sekali bagi setiap video dalam PlayerScreen & PlayerViewModel apabila berlaku ralat decoder, codec tidak disokong, atau tiada bingkai pertama selepas 2.8 saat (tanpa mengubah tetapan lalai pengguna).
 
 ### 2. SEDANG DILAKSANAKAN
-- Hotfix MJPEG AVI siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji pada fail AVI dashcam (DCIM/Viidure/FC_20261229171629.avi) serta ujian kemas kini manual dalam aplikasi.
+- Pakej Kemas Kini Zoom & Auto-Fallback HW->SW siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji pada fail AVI dashcam (dalam mod Auto tanpa tukar manual ke SW) serta ujian zoom/pan dan kemas kini manual dalam aplikasi.
 
 ### 3. DALAM PERANCANGAN (PASCA-MVP v1.0)
-- Ujian penuh pada tablet Android 8 (MediaTek) serta ujian kemas kini manual dalam aplikasi daripada versi sebelumnya ke versi hotfix ini.
+- Ujian penuh pada tablet Android 8 (MediaTek) serta ujian butang Kemas Kini Manual dalam aplikasi.
 - Ciri Pasca-MVP (jika diperlukan kelak): Main balik audio latar belakang, playlist tersuai/kegemaran, SMB/WebDAV, sync offset sarikata (+/- saat), ulang A-B, dan R8 minification.

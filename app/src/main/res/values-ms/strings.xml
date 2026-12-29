@@ -115,6 +115,8 @@
     <string name="player_rotate">Putar skrin</string>
     <string name="player_pip">Picture-in-Picture</string>
     <string name="player_aspect">Nisbah aspek</string>
+    <string name="player_zoom">Zoom</string>
+    <string name="player_zoom_reset_chip">Zoom %1$s • Reset</string>
     <string name="player_speed">Kelajuan main balik</string>
     <string name="player_audio_tracks">Audio</string>
     <string name="player_subtitles">Sarikata</string>
@@ -168,6 +170,7 @@
     <string name="decoder_active_none">Sedang dimulakan…</string>
     <string name="decoder_switching_sw">Menukar ke Mod Perisian (SW)…</string>
     <string name="decoder_switching_hw">Menukar ke Mod Auto Perkakasan (HW)…</string>
+    <string name="decoder_auto_fallback_sw">Penyahkod HW tidak serasi — bertukar automatik ke mod SW (FFmpeg)…</string>
 
     <!-- Resume & Pengurusan Ralat -->
     <string name="resume_dialog_title">Sambung Tontonan?</string>

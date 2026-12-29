@@ -80,6 +80,9 @@ data class DecoderRuntimeInfo(
 object PlayerEngineHelper {
 
     val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+    val ZOOM_STEPS = listOf(1.0f, 1.5f, 2.0f, 3.0f, 4.0f)
+    const val MIN_ZOOM = 1.0f
+    const val MAX_ZOOM = 4.0f
 
     fun createRenderersFactory(
         context: Context,
@@ -93,7 +96,6 @@ object PlayerEngineHelper {
             setExtensionRendererMode(extensionMode)
             setEnableDecoderFallback(true)
         }
-        // Bungkus menggunakan komposisi supaya selamat walaupun NextRenderersFactory bersifat final
         return RenderersFactory {
             eventHandler,
             videoRendererEventListener,
@@ -108,7 +110,14 @@ object PlayerEngineHelper {
                 metadataRendererOutput
             )
             val mjpegRenderer = MjpegVideoRenderer(eventHandler, videoRendererEventListener)
-            baseRenderers + mjpegRenderer
+            // Dalam mod Auto (HW Dahulu), letakkan MjpegVideoRenderer di hadapan supaya trek
+            // video/mjpeg dashcam tidak dirampas oleh MediaCodec yang kaku, manakala codec lain
+            // (AVC/HEVC/VP9/AV1) tetap melalui laluan HW seperti biasa.
+            if (decoderPreference == DecoderPreference.AUTO_HW_FIRST) {
+                arrayOf(mjpegRenderer) + baseRenderers
+            } else {
+                baseRenderers + mjpegRenderer
+            }
         }
     }
 
@@ -313,5 +322,13 @@ object PlayerEngineHelper {
             val formatted = String.format(Locale.US, "%.2f", speed).trimEnd('0')
             "${formatted}x"
         }
+    }
+
+    fun formatZoomLabel(zoom: Float): String {
+        return String.format(Locale.US, "%.1fx", zoom.coerceIn(MIN_ZOOM, MAX_ZOOM))
+    }
+
+    fun nextZoomStep(currentZoom: Float): Float {
+        return ZOOM_STEPS.firstOrNull { it > currentZoom + 0.05f } ?: MIN_ZOOM
     }
 }

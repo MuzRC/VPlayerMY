@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Forward10
@@ -58,6 +60,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +85,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -129,19 +133,23 @@ import com.muzrc.vplayermy.ui.theme.StatusSuccess
 import com.muzrc.vplayermy.ui.theme.StatusWarning
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 private sealed class GestureHudState {
     data class Brightness(val fraction: Float) : GestureHudState()
     data class Volume(val fraction: Float) : GestureHudState()
     data class Seek(val targetMs: Long, val durationMs: Long, val deltaMs: Long) : GestureHudState()
+    data class Zoom(val scale: Float) : GestureHudState()
 }
 
 private enum class ActiveDragAxis {
     NONE,
     HORIZONTAL_SEEK,
     VERTICAL_BRIGHTNESS,
-    VERTICAL_VOLUME
+    VERTICAL_VOLUME,
+    PAN_ZOOMED,
+    PINCH_ZOOM
 }
 
 @OptIn(UnstableApi::class)
@@ -162,6 +170,9 @@ fun PlayerScreen(
     val decoderPreference by viewModel.decoderPreference.collectAsState()
     val decoderInfo by viewModel.decoderInfo.collectAsState()
     val aspectMode by viewModel.aspectMode.collectAsState()
+    val zoomScale by viewModel.zoomScale.collectAsState()
+    val panX by viewModel.panX.collectAsState()
+    val panY by viewModel.panY.collectAsState()
     val orientationMode by viewModel.orientationMode.collectAsState()
     val playbackSpeed by viewModel.playbackSpeed.collectAsState()
     val externalSubtitle by viewModel.externalSubtitle.collectAsState()
@@ -183,12 +194,16 @@ fun PlayerScreen(
     var isUserDraggingSeek by remember { mutableStateOf(false) }
     var dragSeekMs by remember { mutableLongStateOf(0L) }
 
+    var hasVideoTrack by remember(currentVideo?.uri, decoderPreference) { mutableStateOf(false) }
+    var hasRenderedFirstFrame by remember(currentVideo?.uri, decoderPreference) { mutableStateOf(false) }
+
     var audioTracks by remember { mutableStateOf<List<PlaybackTrackInfo>>(emptyList()) }
     var subtitleTracks by remember { mutableStateOf<List<PlaybackTrackInfo>>(emptyList()) }
     var subtitlesDisabled by remember { mutableStateOf(false) }
 
     var sheetTab by remember { mutableStateOf<PlayerSheetTab?>(null) }
     var gestureHud by remember { mutableStateOf<GestureHudState?>(null) }
+    var zoomToastTick by remember { mutableIntStateOf(0) }
     var doubleTapBadge by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
@@ -201,6 +216,7 @@ fun PlayerScreen(
     val msgPipUnavailable = stringResource(R.string.player_pip_unavailable)
     val msgSwitchingSw = stringResource(R.string.decoder_switching_sw)
     val msgSwitchingHw = stringResource(R.string.decoder_switching_hw)
+    val msgAutoFallbackSw = stringResource(R.string.decoder_auto_fallback_sw)
 
     val exoPlayer = remember(decoderPreference) {
         val renderersFactory = PlayerEngineHelper.createRenderersFactory(context, decoderPreference)
@@ -222,6 +238,9 @@ fun PlayerScreen(
     val latestIsPlaying by rememberUpdatedState(isPlaying)
     val latestDecoderInfo by rememberUpdatedState(decoderInfo)
     val latestSheetOpen by rememberUpdatedState(sheetTab != null)
+    val latestZoom by rememberUpdatedState(zoomScale)
+    val latestPanX by rememberUpdatedState(panX)
+    val latestPanY by rememberUpdatedState(panY)
 
     val openSubtitleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -250,6 +269,11 @@ fun PlayerScreen(
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                hasRenderedFirstFrame = true
+                isBuffering = false
+            }
+
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
                 playerViewRef?.keepScreenOn = playing
@@ -292,8 +316,7 @@ fun PlayerScreen(
                     context.getString(R.string.track_default_subtitle, idx)
                 }
 
-                // Isi maklumat format video & audio terus daripada metadata trek (termasuk PCM AudioSink)
-                var hasAnyVideoTrack = false
+                var foundVideoTrack = false
                 var hasSupportedVideoTrack = false
                 var detectedVideoFormat: Format? = null
                 var detectedAudioFormat: Format? = null
@@ -303,7 +326,7 @@ fun PlayerScreen(
                     when (group.type) {
                         C.TRACK_TYPE_VIDEO -> {
                             for (i in 0 until group.length) {
-                                hasAnyVideoTrack = true
+                                foundVideoTrack = true
                                 val fmt = group.getTrackFormat(i)
                                 if (detectedVideoFormat == null || group.isTrackSelected(i)) {
                                     detectedVideoFormat = fmt
@@ -329,6 +352,8 @@ fun PlayerScreen(
                     }
                 }
 
+                hasVideoTrack = foundVideoTrack
+
                 viewModel.updateDecoderInfo { info ->
                     var next = info
                     val vFmt = detectedVideoFormat
@@ -353,8 +378,12 @@ fun PlayerScreen(
                     next
                 }
 
-                // Elakkan skrin senyap di 00:00 jika fail menggunakan codec video tanpa penyahkod
-                if (hasAnyVideoTrack && !hasSupportedVideoTrack) {
+                // Jika HW tidak menyokong codec trek video, cuba fallback automatik ke SW dahulu
+                if (foundVideoTrack && !hasSupportedVideoTrack) {
+                    if (viewModel.tryAutoFallbackToSoftware(exoPlayer.currentPosition)) {
+                        Toast.makeText(context, msgAutoFallbackSw, Toast.LENGTH_SHORT).show()
+                        return
+                    }
                     val mimeDesc = detectedVideoFormat?.let {
                         PlayerEngineHelper.buildVideoFormatSummary(it).ifBlank { it.sampleMimeType.orEmpty() }
                     }.orEmpty().ifBlank { "unknown" }
@@ -368,7 +397,13 @@ fun PlayerScreen(
 
             override fun onPlayerError(error: PlaybackException) {
                 isBuffering = false
-                viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
+                val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                viewModel.saveProgress(pos, exoPlayer.duration.coerceAtLeast(0L))
+                // Cuba fallback automatik ke mod SW (FFmpeg) sekali sebelum paparkan skrin ralat
+                if (viewModel.tryAutoFallbackToSoftware(pos)) {
+                    Toast.makeText(context, msgAutoFallbackSw, Toast.LENGTH_SHORT).show()
+                    return
+                }
                 viewModel.reportError(
                     codeName = error.errorCodeName,
                     message = error.localizedMessage.orEmpty()
@@ -454,6 +489,32 @@ fun PlayerScreen(
         }
     }
 
+    // Pengawal sandaran automatik: jika HW kaku tanpa bingkai pertama > 2.8s, tukar automatik ke SW
+    LaunchedEffect(
+        currentVideo?.uri,
+        decoderPreference,
+        hasVideoTrack,
+        hasRenderedFirstFrame,
+        errorState,
+        pendingResumeMs
+    ) {
+        if (decoderPreference == DecoderPreference.AUTO_HW_FIRST &&
+            hasVideoTrack &&
+            !hasRenderedFirstFrame &&
+            errorState == null &&
+            pendingResumeMs == null
+        ) {
+            delay(2_800L)
+            if (!hasRenderedFirstFrame &&
+                exoPlayer.playWhenReady &&
+                exoPlayer.playbackState != Player.STATE_ENDED &&
+                viewModel.tryAutoFallbackToSoftware(exoPlayer.currentPosition)
+            ) {
+                Toast.makeText(context, msgAutoFallbackSw, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     LaunchedEffect(currentVideo?.uri, exoPlayer, externalSubtitle?.uri) {
         val video = currentVideo ?: return@LaunchedEffect
         val mediaItemBuilder = MediaItem.Builder()
@@ -492,6 +553,23 @@ fun PlayerScreen(
 
     LaunchedEffect(playerViewRef, aspectMode) {
         playerViewRef?.resizeMode = aspectMode.resizeMode
+    }
+
+    // Sapukan transformasi Zoom & Pan pada bekas video sahaja supaya sarikata kekal saiz normal
+    LaunchedEffect(playerViewRef, zoomScale, panX, panY, isInPipMode) {
+        val view = playerViewRef ?: return@LaunchedEffect
+        applyVideoZoomTransform(
+            playerView = view,
+            zoom = if (isInPipMode) PlayerEngineHelper.MIN_ZOOM else zoomScale,
+            panX = if (isInPipMode) 0f else panX,
+            panY = if (isInPipMode) 0f else panY
+        )
+    }
+
+    LaunchedEffect(isInPipMode) {
+        if (isInPipMode) {
+            viewModel.resetZoom()
+        }
     }
 
     LaunchedEffect(exoPlayer, playbackSpeed) {
@@ -575,6 +653,15 @@ fun PlayerScreen(
         }
     }
 
+    LaunchedEffect(zoomToastTick) {
+        if (zoomToastTick > 0) {
+            delay(950L)
+            if (gestureHud is GestureHudState.Zoom) {
+                gestureHud = null
+            }
+        }
+    }
+
     fun performExit() {
         viewModel.saveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0L))
         exoPlayer.pause()
@@ -623,6 +710,7 @@ fun PlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .clipToBounds()
             .background(Color.Black)
             .onSizeChanged { containerSize = it }
     ) {
@@ -633,6 +721,8 @@ fun PlayerScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
+                    clipChildren = false
+                    clipToPadding = false
                     resizeMode = aspectMode.resizeMode
                     player = exoPlayer
                     subtitleView?.apply {
@@ -640,6 +730,7 @@ fun PlayerScreen(
                         setStyle(PlayerEngineHelper.buildCaptionStyle(subtitleBgStyle))
                         setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleSizeSp)
                     }
+                    applyVideoZoomTransform(this, zoomScale, panX, panY)
                     playerViewRef = this
                 }
             },
@@ -647,6 +738,12 @@ fun PlayerScreen(
                 if (view.player !== exoPlayer) {
                     view.player = exoPlayer
                 }
+                applyVideoZoomTransform(
+                    playerView = view,
+                    zoom = if (isInPipMode) PlayerEngineHelper.MIN_ZOOM else zoomScale,
+                    panX = if (isInPipMode) 0f else panX,
+                    panY = if (isInPipMode) 0f else panY
+                )
                 playerViewRef = view
             },
             modifier = Modifier.fillMaxSize()
@@ -721,25 +818,76 @@ fun PlayerScreen(
                                 .getStreamVolume(AudioManager.STREAM_MUSIC)
                                 .toFloat() / maxVolume.toFloat()
 
+                            var prevPinchDist = 0f
+                            var prevMidX = 0f
+                            var prevMidY = 0f
+
                             while (true) {
                                 val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) {
                                     if (axis == ActiveDragAxis.HORIZONTAL_SEEK && totalDurMs > 0L) {
                                         latestPlayer.seekTo(seekTargetMs)
                                         positionMs = seekTargetMs
                                     }
-                                    gestureHud = null
+                                    if (axis != ActiveDragAxis.NONE) {
+                                        gestureHud = null
+                                    }
                                     break
                                 }
 
+                                // Cubit 2 jari untuk Zoom bebas (1.0x - 4.0x)
+                                if (pressed.size >= 2) {
+                                    val p1 = pressed[0].position
+                                    val p2 = pressed[1].position
+                                    val dist = hypot((p1.x - p2.x).toDouble(), (p1.y - p2.y).toDouble()).toFloat()
+                                    val midX = (p1.x + p2.x) / 2f
+                                    val midY = (p1.y + p2.y) / 2f
+
+                                    if (axis != ActiveDragAxis.PINCH_ZOOM) {
+                                        axis = ActiveDragAxis.PINCH_ZOOM
+                                        prevPinchDist = dist
+                                        prevMidX = midX
+                                        prevMidY = midY
+                                    } else if (prevPinchDist > 10f && dist > 10f) {
+                                        val factor = dist / prevPinchDist
+                                        val nextZoom = (latestZoom * factor).coerceIn(
+                                            PlayerEngineHelper.MIN_ZOOM,
+                                            PlayerEngineHelper.MAX_ZOOM
+                                        )
+                                        val nextPanX = latestPanX + (midX - prevMidX)
+                                        val nextPanY = latestPanY + (midY - prevMidY)
+                                        viewModel.updateZoomAndPan(
+                                            newZoom = nextZoom,
+                                            newPanX = nextPanX,
+                                            newPanY = nextPanY,
+                                            containerWidth = widthPx,
+                                            containerHeight = heightPx
+                                        )
+                                        gestureHud = GestureHudState.Zoom(nextZoom)
+                                        prevPinchDist = dist
+                                        prevMidX = midX
+                                        prevMidY = midY
+                                    }
+                                    pressed.forEach { it.consume() }
+                                    continue
+                                }
+
+                                if (axis == ActiveDragAxis.PINCH_ZOOM) {
+                                    // Tunggu semua jari diangkat selepas pinch tamat supaya tidak tercetus seek/bunyi
+                                    continue
+                                }
+
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 val delta = change.positionChange()
                                 accumDx += delta.x
                                 accumDy += delta.y
 
                                 if (axis == ActiveDragAxis.NONE) {
                                     if (abs(accumDx) > touchSlop || abs(accumDy) > touchSlop) {
-                                        axis = if (abs(accumDx) > abs(accumDy) * 1.15f) {
+                                        axis = if (latestZoom > PlayerEngineHelper.MIN_ZOOM + 0.02f) {
+                                            ActiveDragAxis.PAN_ZOOMED
+                                        } else if (abs(accumDx) > abs(accumDy) * 1.15f) {
                                             ActiveDragAxis.HORIZONTAL_SEEK
                                         } else if (down.position.x < widthPx / 2f) {
                                             ActiveDragAxis.VERTICAL_BRIGHTNESS
@@ -750,6 +898,16 @@ fun PlayerScreen(
                                 }
 
                                 when (axis) {
+                                    ActiveDragAxis.PAN_ZOOMED -> {
+                                        change.consume()
+                                        viewModel.updateZoomAndPan(
+                                            newZoom = latestZoom,
+                                            newPanX = latestPanX + delta.x,
+                                            newPanY = latestPanY + delta.y,
+                                            containerWidth = widthPx,
+                                            containerHeight = heightPx
+                                        )
+                                    }
                                     ActiveDragAxis.HORIZONTAL_SEEK -> {
                                         if (totalDurMs > 0L) {
                                             change.consume()
@@ -776,7 +934,7 @@ fun PlayerScreen(
                                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetStep, 0)
                                         gestureHud = GestureHudState.Volume(volumeAccumulator)
                                     }
-                                    ActiveDragAxis.NONE -> Unit
+                                    ActiveDragAxis.NONE, ActiveDragAxis.PINCH_ZOOM -> Unit
                                 }
                             }
                         }
@@ -912,79 +1070,127 @@ fun PlayerScreen(
                         )
                 )
 
-                Row(
+                Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .safeDrawingPadding()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { performExit() }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = Color.White
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { performExit() }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = Color.White
+                            )
+                        }
+                        Text(
+                            text = currentVideo?.title.orEmpty(),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                    }
-                    Text(
-                        text = currentVideo?.title.orEmpty(),
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (decoderInfo.hasAnyDecoder) {
-                        val isSw = decoderInfo.badgeIsSw
-                        Surface(
-                            color = (if (isSw) StatusWarning else StatusSuccess).copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .clickable {
-                                    controlsTouchTick++
-                                    sheetTab = PlayerSheetTab.DECODER
-                                }
-                        ) {
-                            Text(
-                                text = stringResource(if (isSw) R.string.decoder_badge_sw else R.string.decoder_badge_hw),
-                                color = if (isSw) StatusWarning else StatusSuccess,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        if (decoderInfo.hasAnyDecoder) {
+                            val isSw = decoderInfo.badgeIsSw
+                            Surface(
+                                color = (if (isSw) StatusWarning else StatusSuccess).copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .clickable {
+                                        controlsTouchTick++
+                                        sheetTab = PlayerSheetTab.DECODER
+                                    }
+                            ) {
+                                Text(
+                                    text = stringResource(if (isSw) R.string.decoder_badge_sw else R.string.decoder_badge_hw),
+                                    color = if (isSw) StatusWarning else StatusSuccess,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        IconButton(onClick = {
+                            controlsTouchTick++
+                            sheetTab = PlayerSheetTab.AUDIO
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Audiotrack,
+                                contentDescription = stringResource(R.string.player_audio_tracks),
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(onClick = {
+                            controlsTouchTick++
+                            sheetTab = PlayerSheetTab.SUBTITLES
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Subtitles,
+                                contentDescription = stringResource(R.string.player_subtitles),
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(onClick = {
+                            controlsTouchTick++
+                            sheetTab = PlayerSheetTab.DECODER
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.action_more_options),
+                                tint = Color.White
                             )
                         }
                     }
-                    IconButton(onClick = {
-                        controlsTouchTick++
-                        sheetTab = PlayerSheetTab.AUDIO
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Audiotrack,
-                            contentDescription = stringResource(R.string.player_audio_tracks),
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = {
-                        controlsTouchTick++
-                        sheetTab = PlayerSheetTab.SUBTITLES
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Subtitles,
-                            contentDescription = stringResource(R.string.player_subtitles),
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = {
-                        controlsTouchTick++
-                        sheetTab = PlayerSheetTab.DECODER
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.action_more_options),
-                            tint = Color.White
-                        )
+
+                    // Cip Reset Zoom segera muncul apabila video sedang dizum (>1.0x)
+                    if (zoomScale > PlayerEngineHelper.MIN_ZOOM + 0.02f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.72f),
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier.clickable {
+                                    controlsTouchTick++
+                                    viewModel.resetZoom()
+                                    gestureHud = GestureHudState.Zoom(PlayerEngineHelper.MIN_ZOOM)
+                                    zoomToastTick++
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CenterFocusStrong,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.player_zoom_reset_chip,
+                                            PlayerEngineHelper.formatZoomLabel(zoomScale)
+                                        ),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -1087,7 +1293,7 @@ fun PlayerScreen(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .safeDrawingPadding()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     val shownPos = if (isUserDraggingSeek) dragSeekMs else positionMs
                     val safeMax = durationMs.coerceAtLeast(1L).toFloat()
@@ -1132,6 +1338,8 @@ fun PlayerScreen(
                         )
                     }
 
+                    val isZoomed = zoomScale > PlayerEngineHelper.MIN_ZOOM + 0.02f
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -1144,7 +1352,8 @@ fun PlayerScreen(
                                 isLocked = true
                                 showUnlockButton = true
                                 controlsVisible = false
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                         BottomActionItem(
                             icon = Icons.Rounded.ScreenRotation,
@@ -1158,7 +1367,8 @@ fun PlayerScreen(
                             onClick = {
                                 controlsTouchTick++
                                 viewModel.cycleOrientationMode()
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                         BottomActionItem(
                             icon = Icons.Rounded.PictureInPictureAlt,
@@ -1172,7 +1382,8 @@ fun PlayerScreen(
                                 if (!entered) {
                                     Toast.makeText(context, msgPipUnavailable, Toast.LENGTH_SHORT).show()
                                 }
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                         BottomActionItem(
                             icon = Icons.Rounded.AspectRatio,
@@ -1186,7 +1397,27 @@ fun PlayerScreen(
                             onClick = {
                                 controlsTouchTick++
                                 viewModel.cycleAspectMode()
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        BottomActionItem(
+                            icon = Icons.Rounded.ZoomIn,
+                            label = if (isZoomed) {
+                                PlayerEngineHelper.formatZoomLabel(zoomScale)
+                            } else {
+                                stringResource(R.string.player_zoom)
+                            },
+                            highlighted = isZoomed,
+                            onClick = {
+                                controlsTouchTick++
+                                val nextZoom = viewModel.cycleZoom(
+                                    containerWidth = containerSize.width.toFloat(),
+                                    containerHeight = containerSize.height.toFloat()
+                                )
+                                gestureHud = GestureHudState.Zoom(nextZoom)
+                                zoomToastTick++
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                         BottomActionItem(
                             icon = Icons.Rounded.Speed,
@@ -1194,7 +1425,8 @@ fun PlayerScreen(
                             onClick = {
                                 controlsTouchTick++
                                 sheetTab = PlayerSheetTab.SPEED
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -1303,31 +1535,57 @@ fun PlayerScreen(
     }
 }
 
+@OptIn(UnstableApi::class)
+private fun applyVideoZoomTransform(
+    playerView: PlayerView,
+    zoom: Float,
+    panX: Float,
+    panY: Float
+) {
+    val safeZoom = zoom.coerceIn(PlayerEngineHelper.MIN_ZOOM, PlayerEngineHelper.MAX_ZOOM)
+    val effectivePanX = if (safeZoom <= PlayerEngineHelper.MIN_ZOOM + 0.01f) 0f else panX
+    val effectivePanY = if (safeZoom <= PlayerEngineHelper.MIN_ZOOM + 0.01f) 0f else panY
+    val surfaceParent = (playerView.videoSurfaceView?.parent as? View)?.takeIf { it !== playerView }
+    val targetView = surfaceParent ?: playerView.videoSurfaceView
+    targetView?.apply {
+        scaleX = safeZoom
+        scaleY = safeZoom
+        translationX = effectivePanX
+        translationY = effectivePanY
+    }
+}
+
 @Composable
 private fun BottomActionItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
+    val tint = if (highlighted) MaterialTheme.colorScheme.primary else Color.White
     Column(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = Color.White,
-            modifier = Modifier.size(21.dp)
+            tint = tint,
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.9f),
+            color = if (highlighted) tint else Color.White.copy(alpha = 0.9f),
             fontSize = 10.sp,
-            maxLines = 1
+            fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -1420,6 +1678,26 @@ private fun GestureOverlayHud(
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            is GestureHudState.Zoom -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ZoomIn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = "${stringResource(R.string.player_zoom)} ${PlayerEngineHelper.formatZoomLabel(hud.scale)}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

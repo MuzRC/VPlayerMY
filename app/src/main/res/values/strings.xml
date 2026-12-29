@@ -115,6 +115,8 @@
     <string name="player_rotate">Rotate screen</string>
     <string name="player_pip">Picture-in-Picture</string>
     <string name="player_aspect">Aspect ratio</string>
+    <string name="player_zoom">Zoom</string>
+    <string name="player_zoom_reset_chip">Zoom %1$s • Reset</string>
     <string name="player_speed">Playback speed</string>
     <string name="player_audio_tracks">Audio</string>
     <string name="player_subtitles">Subtitles</string>
@@ -168,6 +170,7 @@
     <string name="decoder_active_none">Initializing…</string>
     <string name="decoder_switching_sw">Switching to Software Decoding (SW)…</string>
     <string name="decoder_switching_hw">Switching to Auto Hardware Decoding (HW)…</string>
+    <string name="decoder_auto_fallback_sw">HW decoder unavailable — auto-switching to SW (FFmpeg)…</string>
 
     <!-- Resume & Error Handling -->
     <string name="resume_dialog_title">Resume Playback?</string>

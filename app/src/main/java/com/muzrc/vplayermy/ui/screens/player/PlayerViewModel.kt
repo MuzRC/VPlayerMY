@@ -10,6 +10,7 @@ import com.muzrc.vplayermy.core.player.AspectMode
 import com.muzrc.vplayermy.core.player.DecoderRuntimeInfo
 import com.muzrc.vplayermy.core.player.ExternalSubtitle
 import com.muzrc.vplayermy.core.player.OrientationMode
+import com.muzrc.vplayermy.core.player.PlayerEngineHelper
 import com.muzrc.vplayermy.core.prefs.AppPreferences
 import com.muzrc.vplayermy.core.prefs.DecoderPreference
 import com.muzrc.vplayermy.core.prefs.PlayerStartOrientation
@@ -58,6 +59,15 @@ class PlayerViewModel(
     private val _aspectMode = MutableStateFlow(AspectMode.FIT)
     val aspectMode: StateFlow<AspectMode> = _aspectMode.asStateFlow()
 
+    private val _zoomScale = MutableStateFlow(PlayerEngineHelper.MIN_ZOOM)
+    val zoomScale: StateFlow<Float> = _zoomScale.asStateFlow()
+
+    private val _panX = MutableStateFlow(0f)
+    val panX: StateFlow<Float> = _panX.asStateFlow()
+
+    private val _panY = MutableStateFlow(0f)
+    val panY: StateFlow<Float> = _panY.asStateFlow()
+
     private val _orientationMode = MutableStateFlow(
         when (preferences.playerStartOrientation) {
             PlayerStartOrientation.LANDSCAPE -> OrientationMode.LANDSCAPE
@@ -89,6 +99,7 @@ class PlayerViewModel(
 
     private var savedResumeCursorMs: Long = 0L
     private var userManuallyRotated: Boolean = false
+    private var autoSwFallbackUri: String? = null
 
     init {
         loadPlaylistAndStart(initialUri)
@@ -111,6 +122,10 @@ class PlayerViewModel(
         _decoderInfo.value = DecoderRuntimeInfo()
         _externalSubtitle.value = null
         _pendingResumePromptMs.value = null
+        autoSwFallbackUri = null
+        // Kembalikan mod penyahkod ke tetapan lalai & reset zoom bagi setiap video baharu
+        _decoderPreference.value = preferences.decoderPreference
+        resetZoom()
 
         val fromLibrary = repository.allVideos.value.firstOrNull { it.uri == uriString }
         val resolved = fromLibrary ?: MediaStoreScanner.querySingleVideo(
@@ -252,6 +267,19 @@ class PlayerViewModel(
         _decoderPreference.value = newMode
     }
 
+    /**
+     * Cuba tukar secara automatik dari Auto (HW) ke Paksa SW (FFmpeg) sekali sahaja
+     * bagi video semasa jika HW gagal atau tersangkut, tanpa mengubah tetapan lalai pengguna.
+     */
+    fun tryAutoFallbackToSoftware(keepPositionMs: Long): Boolean {
+        val uri = _currentVideo.value?.uri ?: return false
+        if (_decoderPreference.value != DecoderPreference.AUTO_HW_FIRST) return false
+        if (autoSwFallbackUri == uri) return false
+        autoSwFallbackUri = uri
+        switchDecoderMode(DecoderPreference.FORCE_SW, keepPositionMs)
+        return true
+    }
+
     fun setExternalSubtitle(subtitle: ExternalSubtitle, keepPositionMs: Long) {
         savedResumeCursorMs = keepPositionMs.coerceAtLeast(0L)
         _initialSeekMs.value = savedResumeCursorMs
@@ -277,6 +305,47 @@ class PlayerViewModel(
 
     fun cycleAspectMode() {
         _aspectMode.value = _aspectMode.value.next()
+    }
+
+    fun cycleZoom(containerWidth: Float, containerHeight: Float): Float {
+        val next = PlayerEngineHelper.nextZoomStep(_zoomScale.value)
+        if (next <= PlayerEngineHelper.MIN_ZOOM + 0.01f) {
+            resetZoom()
+            return PlayerEngineHelper.MIN_ZOOM
+        }
+        updateZoomAndPan(
+            newZoom = next,
+            newPanX = _panX.value,
+            newPanY = _panY.value,
+            containerWidth = containerWidth,
+            containerHeight = containerHeight
+        )
+        return next
+    }
+
+    fun updateZoomAndPan(
+        newZoom: Float,
+        newPanX: Float,
+        newPanY: Float,
+        containerWidth: Float,
+        containerHeight: Float
+    ) {
+        val clampedZoom = newZoom.coerceIn(PlayerEngineHelper.MIN_ZOOM, PlayerEngineHelper.MAX_ZOOM)
+        if (clampedZoom <= PlayerEngineHelper.MIN_ZOOM + 0.02f) {
+            resetZoom()
+            return
+        }
+        val maxPanX = ((containerWidth * (clampedZoom - 1f)) / 2f).coerceAtLeast(0f)
+        val maxPanY = ((containerHeight * (clampedZoom - 1f)) / 2f).coerceAtLeast(0f)
+        _zoomScale.value = clampedZoom
+        _panX.value = newPanX.coerceIn(-maxPanX, maxPanX)
+        _panY.value = newPanY.coerceIn(-maxPanY, maxPanY)
+    }
+
+    fun resetZoom() {
+        _zoomScale.value = PlayerEngineHelper.MIN_ZOOM
+        _panX.value = 0f
+        _panY.value = 0f
     }
 
     fun cycleOrientationMode() {
