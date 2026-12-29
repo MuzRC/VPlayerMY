@@ -1,10 +1,10 @@
 {
-  "latestVersion": "1.0.12",
-  "versionCode": 12,
-  "releaseNotes": "### VPlayerMY v1.0.12\nBinaan automatik untuk commit build #12.\n\n#### Perubahan Terkini:\n* fix(player): tambah MjpegVideoRenderer untuk AVI dashcam, info PCM dan label tab potret (8126adc)\n* chore: kemaskini version.json ke v1.0.10 (build 10) [skip ci] (536f5ce)\n* feat(fasa4): lengkapkan tetapan 5 bahagian, diagnostik decoder HW dan kemas kini manual screen-off (03579fc)\n* chore: kemaskini version.json ke v1.0.8 (build 8) [skip ci] (7e1ac05)\n* fix(deps): selaraskan Media3 1.7.1, NextLib 1.7.1-0.9.0 dan hadkan JitPack (c5a68ff)\n* feat(fasa3): enjin pemain Media3 + NextLib FFmpeg, SurfaceView, gesture, sarikata dan PiP (e415715)\n* chore: kemaskini version.json ke v1.0.5 (build 5) [skip ci] (35f0412)\n* fix(ci): baiki versionName, Gradle wrapper 8.11.1, penapis APK dan rebase autostash (bf3454f)\n* feat(fasa2): pustaka video tempatan dan fix export APP_VERSION workflow (c6688e4)\n* feat(fasa1): rangka asas projek VPlayerMY, Split ABI, dwibahasa dan tema AMOLED (6b7f7bb)",
-  "downloadUrl": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.12/VPlayerMY-v1.0.12-arm64-v8a-signed.apk",
+  "latestVersion": "1.0.15",
+  "versionCode": 15,
+  "releaseNotes": "### VPlayerMY v1.0.15\nBinaan automatik untuk commit build #15.\n\n#### Perubahan Terkini:\n* fix(compile): tetapkan jenis arrayOf<Renderer> dalam PlayerEngineHelper (35c6e03)\n* feat(player): butang zoom kitar pantas 1x-4x, pinch/pan dan auto-fallback HW ke SW (688a662)\n* chore: kemaskini version.json ke v1.0.12 (build 12) [skip ci] (2a39ab2)\n* fix(player): tambah MjpegVideoRenderer untuk AVI dashcam, info PCM dan label tab potret (8126adc)\n* chore: kemaskini version.json ke v1.0.10 (build 10) [skip ci] (536f5ce)\n* feat(fasa4): lengkapkan tetapan 5 bahagian, diagnostik decoder HW dan kemas kini manual screen-off (03579fc)\n* chore: kemaskini version.json ke v1.0.8 (build 8) [skip ci] (7e1ac05)\n* fix(deps): selaraskan Media3 1.7.1, NextLib 1.7.1-0.9.0 dan hadkan JitPack (c5a68ff)\n* feat(fasa3): enjin pemain Media3 + NextLib FFmpeg, SurfaceView, gesture, sarikata dan PiP (e415715)\n* chore: kemaskini version.json ke v1.0.5 (build 5) [skip ci] (35f0412)",
+  "downloadUrl": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.15/VPlayerMY-v1.0.15-arm64-v8a-signed.apk",
   "abiUrls": {
-    "arm64-v8a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.12/VPlayerMY-v1.0.12-arm64-v8a-signed.apk",
-    "armeabi-v7a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.12/VPlayerMY-v1.0.12-armeabi-v7a-signed.apk"
+    "arm64-v8a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.15/VPlayerMY-v1.0.15-arm64-v8a-signed.apk",
+    "armeabi-v7a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.15/VPlayerMY-v1.0.15-armeabi-v7a-signed.apk"
   }
 }
