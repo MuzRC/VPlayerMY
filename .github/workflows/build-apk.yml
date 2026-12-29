@@ -142,23 +142,73 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      # 5. Suntik Versi Dinamik ke dalam app/build.gradle.kts
+      # 5. Suntik Versi Dinamik ke dalam app/build.gradle.kts (Python selamat tanpa isu escape sed)
       - name: 5. Kemas Kini Versi dalam Gradle
         if: steps.check_project.outputs.has_android_app == 'true'
         run: |
-          GRADLE_FILE="app/build.gradle.kts"
           echo "Mengemas kini versi ke $APP_VERSION (code: $VERSION_CODE)..."
-          sed -i "s/versionCode = [0-9]*/versionCode = $VERSION_CODE/g" "$GRADLE_FILE"
-          sed -i "s/versionName = ".*"/versionName = "$APP_VERSION"/g" "$GRADLE_FILE"
+          python3 - << 'PYEOF'
+          import os
+          import re
+          import sys
 
-      # 6. Jana Gradle Wrapper jika belum ada & Beri Kebenaran
+          gradle_file = "app/build.gradle.kts"
+          app_ver = os.environ["APP_VERSION"]
+          ver_code = os.environ["VERSION_CODE"]
+
+          with open(gradle_file, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          content, code_count = re.subn(
+              r"(versionCode\s*=\s*)\d+",
+              lambda m: f"{m.group(1)}{ver_code}",
+              content
+          )
+          content, name_count = re.subn(
+              r'(versionName\s*=\s*)"[^"]*"',
+              lambda m: f'{m.group(1)}"{app_ver}"',
+              content
+          )
+
+          if code_count < 1 or name_count < 1:
+              print(
+                  f"Ralat: Gagal mengemas kini versi dalam {gradle_file} "
+                  f"(code_count={code_count}, name_count={name_count})",
+                  file=sys.stderr
+              )
+              sys.exit(1)
+
+          with open(gradle_file, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print(f"Berjaya kemas kini {gradle_file}: versionCode={ver_code}, versionName=\"{app_ver}\"")
+          for line in content.splitlines():
+              if "versionCode =" in line or "versionName =" in line:
+                  print("  ->", line.strip())
+          PYEOF
+
+      # 6. Jana Gradle Wrapper 8.11.1 dalam folder sementara supaya app/build.gradle.kts tidak dinilai oleh Gradle 9.x
       - name: 6. Sediakan Gradle Wrapper
         if: steps.check_project.outputs.has_android_app == 'true'
         run: |
           if [ ! -f "gradlew" ]; then
-            gradle wrapper --gradle-version 8.11.1
+            TMP_WRAPPER_DIR=$(mktemp -d)
+            trap 'rm -rf "$TMP_WRAPPER_DIR"' EXIT
+            (
+              cd "$TMP_WRAPPER_DIR"
+              touch settings.gradle.kts
+              gradle wrapper --gradle-version 8.11.1 --distribution-type bin --no-daemon
+            )
+            cp "$TMP_WRAPPER_DIR/gradlew" .
+            if [ -f "$TMP_WRAPPER_DIR/gradlew.bat" ]; then
+              cp "$TMP_WRAPPER_DIR/gradlew.bat" .
+            fi
+            mkdir -p gradle/wrapper
+            cp -r "$TMP_WRAPPER_DIR/gradle/wrapper/." gradle/wrapper/
+            echo "Gradle wrapper 8.11.1 berjaya dijana dalam persekitaran terasing."
           fi
           chmod +x gradlew
+          grep "distributionUrl" gradle/wrapper/gradle-wrapper.properties || true
 
       # 7. Compile Release APK
       - name: 7. Compile Release APK
@@ -179,7 +229,7 @@ jobs:
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Build-Tools Digunakan: $BUILD_TOOLS"
 
-          mapfile -t RAW_APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" ! -name "*signed*.apk" ! -name "aligned-*.apk" | sort)
+          mapfile -t RAW_APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" ! -name "*-signed.apk" ! -name "aligned-*.apk" | sort)
 
           if [ "${#RAW_APKS[@]}" -eq 0 ]; then
             echo "Ralat: Tiada fail APK release ditemui di $APK_DIR"
@@ -307,7 +357,7 @@ jobs:
           git add version.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: kemaskini version.json ke v${APP_VERSION} (build ${VERSION_CODE}) [skip ci]"
-            git pull --rebase origin "${{ github.ref_name }}"
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 
