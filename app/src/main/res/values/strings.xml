@@ -3,37 +3,7 @@
     <string name="app_name">VPlayerMY</string>
     <string name="app_tagline">Lightweight Video Player • Media3 + FFmpeg</string>
 
-    <!-- Phase 1 Shell & Diagnostics -->
-    <string name="phase1_badge">Phase 1 • Core Foundation Ready</string>
-    <string name="phase1_title">Welcome to VPlayerMY</string>
-    <string name="phase1_subtitle">Core project structure, Split ABI build, bilingual support, and AMOLED dark theme are active.</string>
-    <string name="section_device_build">Build &amp; Device Info</string>
-    <string name="label_version">Version</string>
-    <string name="label_build_code">Build Code</string>
-    <string name="label_device_abi">Supported ABIs</string>
-    <string name="label_android_sdk">Android SDK</string>
-    <string name="label_external_uri">Incoming Video URI</string>
-    <string name="label_no_external_uri">None (Launch normally or open a video from File Manager)</string>
-
-    <!-- Quick Appearance & Language Controls -->
-    <string name="section_theme">Display Theme</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_amoled">AMOLED Black</string>
-    <string name="theme_system">System</string>
-
-    <string name="section_language">App Language</string>
-    <string name="lang_ms">Bahasa Melayu</string>
-    <string name="lang_en">English</string>
-    <string name="lang_system">System</string>
-
-    <!-- Roadmap Preview -->
-    <string name="section_roadmap">MVP v1.0 Roadmap</string>
-    <string name="roadmap_phase1">Phase 1: Core Gradle, Split ABI, Bilingual &amp; AMOLED Theme (Completed)</string>
-    <string name="roadmap_phase2">Phase 2: Local Video Library, MediaStore, SAF &amp; Thumbnail Cache (Next)</string>
-    <string name="roadmap_phase3">Phase 3: Media3 + FFmpeg Player, Gestures, Subtitles &amp; PiP</string>
-    <string name="roadmap_phase4">Phase 4: Settings, Decoder Diagnostics &amp; Manual In-App Updater</string>
-
-    <!-- Core Navigation & Shared Labels (Prepared for Next Phases) -->
+    <!-- Core Navigation & Shared Labels -->
     <string name="nav_folders">Folders</string>
     <string name="nav_settings">Settings</string>
     <string name="action_search">Search</string>
@@ -45,5 +15,116 @@
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Confirm</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_close">Close</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_view_list">List view</string>
+    <string name="action_view_grid">Grid view</string>
     <string name="action_check_update">Check for Update</string>
+    <string name="action_grant_permission">Grant Access</string>
+    <string name="action_open_settings">Open Settings</string>
+    <string name="action_allow_all">Allow All Videos</string>
+
+    <!-- Appearance & Language -->
+    <string name="section_theme">Display Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED Black</string>
+    <string name="theme_system">System</string>
+    <string name="section_language">App Language</string>
+    <string name="lang_ms">Bahasa Melayu</string>
+    <string name="lang_en">English</string>
+    <string name="lang_system">System</string>
+
+    <!-- Build & Diagnostics -->
+    <string name="section_device_build">Build &amp; Device Info</string>
+    <string name="label_version">Version</string>
+    <string name="label_build_code">Build Code</string>
+    <string name="label_device_abi">Supported ABIs</string>
+    <string name="label_android_sdk">Android SDK</string>
+
+    <!-- Permission States -->
+    <string name="perm_title">Video Access Required</string>
+    <string name="perm_body">Allow access to your device videos so VPlayerMY can organize them by folder. You can still open individual files anytime via Open File.</string>
+    <string name="perm_partial_title">Selected videos only</string>
+    <string name="perm_partial_body">Only selected videos are shown. Grant full access to scan all folders.</string>
+
+    <!-- Folders Screen -->
+    <string name="search_all_hint">Search all videos…</string>
+    <string name="search_folder_hint">Search in this folder…</string>
+    <string name="continue_remaining">%1$s left</string>
+    <string name="folder_video_count">%1$d videos</string>
+    <string name="folder_video_count_single">1 video</string>
+    <string name="folder_empty_title">No video folders found</string>
+    <string name="folder_empty_subtitle">Pull to refresh, tap Rescan, or open any video directly using Open File.</string>
+    <string name="search_empty_title">No matching videos</string>
+    <string name="search_empty_subtitle">Try a different keyword or clear the search filter.</string>
+    <string name="menu_hide_folder">Hide Folder</string>
+    <string name="msg_folder_hidden">Folder hidden: %1$s</string>
+    <string name="msg_undo">Undo</string>
+
+    <!-- Sort Options -->
+    <string name="sort_name_asc">Name (A–Z)</string>
+    <string name="sort_date_desc">Newest</string>
+    <string name="sort_size_desc">Largest Size</string>
+    <string name="sort_duration_desc">Longest Duration</string>
+    <string name="sort_count_desc">Most Videos</string>
+
+    <!-- Video List & Item Actions -->
+    <string name="badge_new">NEW</string>
+    <string name="badge_watched">Watched</string>
+    <string name="menu_file_info">File Info</string>
+    <string name="menu_mark_watched">Mark as Watched</string>
+    <string name="menu_mark_unwatched">Mark as Unwatched</string>
+    <string name="video_list_empty">No videos in this folder</string>
+    <string name="delete_confirm_title">Delete Video?</string>
+    <string name="delete_confirm_body">"%1$s" will be permanently deleted from your device.</string>
+    <string name="msg_video_deleted">Video deleted</string>
+    <string name="msg_video_delete_failed">Unable to delete video: %1$s</string>
+    <string name="msg_share_error">Unable to share this file</string>
+    <string name="msg_scan_error">Scan error: %1$s</string>
+    <string name="msg_saf_open_error">Could not read the selected file</string>
+    <string name="share_chooser_title">Share video via</string>
+
+    <!-- File Info Dialog -->
+    <string name="info_title">File Information</string>
+    <string name="info_name">File Name</string>
+    <string name="info_folder">Folder</string>
+    <string name="info_resolution">Resolution</string>
+    <string name="info_container">Container</string>
+    <string name="info_mime">MIME Type</string>
+    <string name="info_size">File Size</string>
+    <string name="info_duration">Duration</string>
+    <string name="info_modified">Last Modified</string>
+    <string name="info_status">Watch Status</string>
+    <string name="info_uri">URI</string>
+    <string name="info_unknown">Unknown</string>
+    <string name="status_watched">Watched</string>
+    <string name="status_in_progress">In Progress (%1$s)</string>
+    <string name="status_unwatched">Not Watched</string>
+
+    <!-- Player Placeholder (Phase 2 -> Phase 3 Upgrade) -->
+    <string name="player_phase3_badge">Phase 2 Preview • Engine arrives in Phase 3</string>
+    <string name="player_phase3_notice">The native Media3 + FFmpeg + SurfaceView playback engine (gestures, subtitles, PiP, HW/SW switcher) will be integrated in Phase 3. Navigation, Room resume state, and metadata resolution are already active.</string>
+    <string name="player_saved_resume">Saved Resume Position</string>
+    <string name="player_test_save_progress">Save Test Resume (+30s)</string>
+    <string name="player_test_reset_progress">Reset Resume Position</string>
+    <string name="player_open_external">Open in External Player</string>
+    <string name="player_msg_resume_saved">Resume position saved in Room DB</string>
+    <string name="player_msg_no_external_app">No external video app available</string>
+
+    <!-- Settings (Phase 2 Lite -> Expanded in Phase 4) -->
+    <string name="section_library_storage">Library &amp; Storage</string>
+    <string name="setting_default_view">Default View Mode</string>
+    <string name="setting_rescan_videos">Rescan Video Library</string>
+    <string name="setting_rescan_done">Library rescanned (%1$d videos)</string>
+    <string name="setting_hidden_folders">Hidden Folders</string>
+    <string name="setting_no_hidden_folders">No hidden folders</string>
+    <string name="setting_unhide">Unhide</string>
+    <string name="setting_unhide_all">Unhide All</string>
+    <string name="setting_thumbnail_cache">Thumbnail Cache</string>
+    <string name="setting_cache_size">%1$s used (45 MB max)</string>
+    <string name="setting_clear_cache">Clear Cache</string>
+    <string name="setting_cache_cleared">Thumbnail cache cleared</string>
+    <string name="setting_phase4_note">Decoder diagnostics, full playback/subtitle controls, and manual in-app updater will be added in Phase 4.</string>
 </resources>

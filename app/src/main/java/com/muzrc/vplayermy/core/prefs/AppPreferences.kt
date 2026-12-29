@@ -57,6 +57,15 @@ class AppPreferences(context: Context) {
     private val _themeMode = MutableStateFlow(loadThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _isGridViewFlow = MutableStateFlow(prefs.getBoolean(KEY_IS_GRID_VIEW, false))
+    val isGridViewFlow: StateFlow<Boolean> = _isGridViewFlow.asStateFlow()
+
+    private val _folderSortKeyFlow = MutableStateFlow(prefs.getString(KEY_FOLDER_SORT, "name_asc") ?: "name_asc")
+    val folderSortKeyFlow: StateFlow<String> = _folderSortKeyFlow.asStateFlow()
+
+    private val _videoSortKeyFlow = MutableStateFlow(prefs.getString(KEY_VIDEO_SORT, "date_desc") ?: "date_desc")
+    val videoSortKeyFlow: StateFlow<String> = _videoSortKeyFlow.asStateFlow()
+
     private fun loadThemeMode(): ThemeMode =
         ThemeMode.fromKey(prefs.getString(KEY_THEME_MODE, ThemeMode.DARK.key))
 
@@ -64,6 +73,27 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_THEME_MODE, mode.key).apply()
         _themeMode.value = mode
     }
+
+    var isGridView: Boolean
+        get() = _isGridViewFlow.value
+        set(value) {
+            prefs.edit().putBoolean(KEY_IS_GRID_VIEW, value).apply()
+            _isGridViewFlow.value = value
+        }
+
+    var folderSortKey: String
+        get() = _folderSortKeyFlow.value
+        set(value) {
+            prefs.edit().putString(KEY_FOLDER_SORT, value).apply()
+            _folderSortKeyFlow.value = value
+        }
+
+    var videoSortKey: String
+        get() = _videoSortKeyFlow.value
+        set(value) {
+            prefs.edit().putString(KEY_VIDEO_SORT, value).apply()
+            _videoSortKeyFlow.value = value
+        }
 
     var resumeBehavior: ResumeBehavior
         get() = ResumeBehavior.fromKey(prefs.getString(KEY_RESUME_BEHAVIOR, ResumeBehavior.ALWAYS_RESUME.key))
@@ -81,10 +111,6 @@ class AppPreferences(context: Context) {
         get() = DecoderPreference.fromKey(prefs.getString(KEY_DECODER_PREF, DecoderPreference.AUTO_HW_FIRST.key))
         set(value) = prefs.edit().putString(KEY_DECODER_PREF, value.key).apply()
 
-    var isGridView: Boolean
-        get() = prefs.getBoolean(KEY_IS_GRID_VIEW, false)
-        set(value) = prefs.edit().putBoolean(KEY_IS_GRID_VIEW, value).apply()
-
     var subtitleTextSizeSp: Float
         get() = prefs.getFloat(KEY_SUBTITLE_SIZE_SP, 18f)
         set(value) = prefs.edit().putFloat(KEY_SUBTITLE_SIZE_SP, value.coerceIn(12f, 32f)).apply()
@@ -101,6 +127,8 @@ class AppPreferences(context: Context) {
         private const val KEY_DOUBLE_TAP_SECONDS = "double_tap_seconds"
         private const val KEY_DECODER_PREF = "decoder_preference"
         private const val KEY_IS_GRID_VIEW = "is_grid_view"
+        private const val KEY_FOLDER_SORT = "folder_sort_key"
+        private const val KEY_VIDEO_SORT = "video_sort_key"
         private const val KEY_SUBTITLE_SIZE_SP = "subtitle_text_size_sp"
         private const val KEY_SUBTITLE_BG = "subtitle_bg_style"
     }

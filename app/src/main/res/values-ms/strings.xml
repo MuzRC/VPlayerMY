@@ -3,37 +3,7 @@
     <string name="app_name">VPlayerMY</string>
     <string name="app_tagline">Pemain Video Ringan • Media3 + FFmpeg</string>
 
-    <!-- Rangka Fasa 1 & Diagnostik -->
-    <string name="phase1_badge">Fasa 1 • Rangka Asas Sedia</string>
-    <string name="phase1_title">Selamat Datang ke VPlayerMY</string>
-    <string name="phase1_subtitle">Struktur asas projek, binaan Split ABI, sokongan dwibahasa, dan tema gelap AMOLED telah aktif.</string>
-    <string name="section_device_build">Maklumat Binaan &amp; Peranti</string>
-    <string name="label_version">Versi</string>
-    <string name="label_build_code">Kod Binaan</string>
-    <string name="label_device_abi">ABI Disokong</string>
-    <string name="label_android_sdk">Android SDK</string>
-    <string name="label_external_uri">URI Video Masuk</string>
-    <string name="label_no_external_uri">Tiada (Buka seperti biasa atau pilih video dari Pengurus Fail)</string>
-
-    <!-- Kawalan Pantas Tema & Bahasa -->
-    <string name="section_theme">Tema Paparan</string>
-    <string name="theme_dark">Gelap</string>
-    <string name="theme_amoled">Hitam AMOLED</string>
-    <string name="theme_system">Ikut Sistem</string>
-
-    <string name="section_language">Bahasa Aplikasi</string>
-    <string name="lang_ms">Bahasa Melayu</string>
-    <string name="lang_en">English</string>
-    <string name="lang_system">Ikut Sistem</string>
-
-    <!-- Pelan Fasa -->
-    <string name="section_roadmap">Pelan MVP v1.0</string>
-    <string name="roadmap_phase1">Fasa 1: Rangka Gradle, Split ABI, Dwibahasa &amp; Tema AMOLED (Selesai)</string>
-    <string name="roadmap_phase2">Fasa 2: Pustaka Video Tempatan, MediaStore, SAF &amp; Cache Thumbnail (Seterusnya)</string>
-    <string name="roadmap_phase3">Fasa 3: Pemain Media3 + FFmpeg, Gesture, Sarikata &amp; PiP</string>
-    <string name="roadmap_phase4">Fasa 4: Tetapan, Diagnostik Decoder &amp; Kemas Kini Manual Dalam Aplikasi</string>
-
-    <!-- Navigasi Teras & Label Kongsi (Sedia Untuk Fasa Seterusnya) -->
+    <!-- Navigasi Teras & Label Kongsi -->
     <string name="nav_folders">Folder</string>
     <string name="nav_settings">Tetapan</string>
     <string name="action_search">Cari</string>
@@ -45,5 +15,116 @@
     <string name="action_delete">Padam</string>
     <string name="action_cancel">Batal</string>
     <string name="action_confirm">Sahkan</string>
+    <string name="action_refresh">Muat Semula</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_more_options">Pilihan lanjut</string>
+    <string name="action_view_list">Paparan senarai</string>
+    <string name="action_view_grid">Paparan grid</string>
     <string name="action_check_update">Semak Kemas Kini</string>
+    <string name="action_grant_permission">Beri Akses</string>
+    <string name="action_open_settings">Buka Tetapan</string>
+    <string name="action_allow_all">Benarkan Semua Video</string>
+
+    <!-- Paparan & Bahasa -->
+    <string name="section_theme">Tema Paparan</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_amoled">Hitam AMOLED</string>
+    <string name="theme_system">Ikut Sistem</string>
+    <string name="section_language">Bahasa Aplikasi</string>
+    <string name="lang_ms">Bahasa Melayu</string>
+    <string name="lang_en">English</string>
+    <string name="lang_system">Ikut Sistem</string>
+
+    <!-- Binaan & Diagnostik -->
+    <string name="section_device_build">Maklumat Binaan &amp; Peranti</string>
+    <string name="label_version">Versi</string>
+    <string name="label_build_code">Kod Binaan</string>
+    <string name="label_device_abi">ABI Disokong</string>
+    <string name="label_android_sdk">Android SDK</string>
+
+    <!-- Status Kebenaran -->
+    <string name="perm_title">Akses Video Diperlukan</string>
+    <string name="perm_body">Benarkan akses ke video peranti supaya VPlayerMY boleh menyusunnya ikut folder. Anda juga boleh membuka fail tertentu melalui Buka Fail.</string>
+    <string name="perm_partial_title">Video terpilih sahaja</string>
+    <string name="perm_partial_body">Hanya video terpilih dipaparkan. Berikan akses penuh untuk mengimbas semua folder.</string>
+
+    <!-- Skrin Folder -->
+    <string name="search_all_hint">Cari semua video…</string>
+    <string name="search_folder_hint">Cari dalam folder ini…</string>
+    <string name="continue_remaining">Baki %1$s</string>
+    <string name="folder_video_count">%1$d video</string>
+    <string name="folder_video_count_single">1 video</string>
+    <string name="folder_empty_title">Tiada folder video ditemui</string>
+    <string name="folder_empty_subtitle">Tarik ke bawah untuk imbas semula atau buka video terus melalui Buka Fail.</string>
+    <string name="search_empty_title">Tiada video sepadan</string>
+    <string name="search_empty_subtitle">Cuba kata kunci lain atau kosongkan carian.</string>
+    <string name="menu_hide_folder">Sembunyikan Folder</string>
+    <string name="msg_folder_hidden">Folder disembunyikan: %1$s</string>
+    <string name="msg_undo">Buat Asal</string>
+
+    <!-- Pilihan Susunan -->
+    <string name="sort_name_asc">Nama (A–Z)</string>
+    <string name="sort_date_desc">Terbaru</string>
+    <string name="sort_size_desc">Saiz Terbesar</string>
+    <string name="sort_duration_desc">Tempoh Terpanjang</string>
+    <string name="sort_count_desc">Bilangan Video</string>
+
+    <!-- Senarai Video & Tindakan Item -->
+    <string name="badge_new">BAHARU</string>
+    <string name="badge_watched">Sudah Ditonton</string>
+    <string name="menu_file_info">Maklumat Fail</string>
+    <string name="menu_mark_watched">Tandai Sudah Ditonton</string>
+    <string name="menu_mark_unwatched">Tandai Belum Ditonton</string>
+    <string name="video_list_empty">Tiada video dalam folder ini</string>
+    <string name="delete_confirm_title">Padam Video?</string>
+    <string name="delete_confirm_body">"%1$s" akan dipadam secara kekal daripada peranti anda.</string>
+    <string name="msg_video_deleted">Video berjaya dipadam</string>
+    <string name="msg_video_delete_failed">Gagal memadam video: %1$s</string>
+    <string name="msg_share_error">Tidak dapat berkongsi fail ini</string>
+    <string name="msg_scan_error">Ralat imbasan: %1$s</string>
+    <string name="msg_saf_open_error">Tidak dapat membaca fail yang dipilih</string>
+    <string name="share_chooser_title">Kongsi video melalui</string>
+
+    <!-- Dialog Maklumat Fail -->
+    <string name="info_title">Maklumat Fail</string>
+    <string name="info_name">Nama Fail</string>
+    <string name="info_folder">Folder</string>
+    <string name="info_resolution">Resolusi</string>
+    <string name="info_container">Bekas Fail</string>
+    <string name="info_mime">Jenis MIME</string>
+    <string name="info_size">Saiz Fail</string>
+    <string name="info_duration">Tempoh</string>
+    <string name="info_modified">Tarikh Ubah</string>
+    <string name="info_status">Status Tontonan</string>
+    <string name="info_uri">URI</string>
+    <string name="info_unknown">Tidak diketahui</string>
+    <string name="status_watched">Sudah Ditonton</string>
+    <string name="status_in_progress">Sedang Ditonton (%1$s)</string>
+    <string name="status_unwatched">Belum Ditonton</string>
+
+    <!-- Pratonton Pemain (Fasa 2 -> Enjin Penuh Fasa 3) -->
+    <string name="player_phase3_badge">Pratonton Fasa 2 • Enjin masuk Fasa 3</string>
+    <string name="player_phase3_notice">Enjin main balik asli Media3 + FFmpeg + SurfaceView (gesture, sarikata, PiP, suis HW/SW) akan dimasukkan dalam Fasa 3. Navigasi, simpanan resume Room, dan semakan metadata fail sudah aktif.</string>
+    <string name="player_saved_resume">Posisi Resume Disimpan</string>
+    <string name="player_test_save_progress">Simpan Ujian Resume (+30s)</string>
+    <string name="player_test_reset_progress">Tetap Semula Posisi Resume</string>
+    <string name="player_open_external">Buka Dengan Pemain Luar</string>
+    <string name="player_msg_resume_saved">Posisi resume disimpan dalam Room DB</string>
+    <string name="player_msg_no_external_app">Tiada aplikasi pemain video luar tersedia</string>
+
+    <!-- Tetapan (Ringkas Fasa 2 -> Lengkap Fasa 4) -->
+    <string name="section_library_storage">Pustaka &amp; Storan</string>
+    <string name="setting_default_view">Paparan Lalai</string>
+    <string name="setting_rescan_videos">Imbas Semula Pustaka Video</string>
+    <string name="setting_rescan_done">Pustaka selesai diimbas (%1$d video)</string>
+    <string name="setting_hidden_folders">Folder Tersembunyi</string>
+    <string name="setting_no_hidden_folders">Tiada folder tersembunyi</string>
+    <string name="setting_unhide">Papar Semula</string>
+    <string name="setting_unhide_all">Papar Semua</string>
+    <string name="setting_thumbnail_cache">Cache Thumbnail</string>
+    <string name="setting_cache_size">%1$s digunakan (had 45 MB)</string>
+    <string name="setting_clear_cache">Kosongkan Cache</string>
+    <string name="setting_cache_cleared">Cache thumbnail telah dikosongkan</string>
+    <string name="setting_phase4_note">Diagnostik decoder perkakasan, tetapan penuh main balik/sarikata, dan kemas kini manual dalam aplikasi akan ditambah dalam Fasa 4.</string>
 </resources>

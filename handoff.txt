@@ -27,8 +27,9 @@ HANDOFF AI - PROJEK VPLAYERMY
 - Bahasa UI          : Dwibahasa penuh (Bahasa Melayu lalai + English + Ikut Sistem) (Disahkan)
 - Audio Latar        : Ditangguhkan ke Fasa 2 projek selepas MVP v1.0 (Disahkan)
 - R8 / Minify        : isMinifyEnabled = false dahulu untuk MVP v1.0 (proguard-rules.pro sedia)
-- Simpanan Data      : Room (SQLite) untuk resume/folder tersembunyi + SharedPreferences untuk tetapan
-- Kebenaran Storan   : Tanpa MANAGE_EXTERNAL_STORAGE (READ_EXTERNAL_STORAGE maxSdk 32, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED, SAF & ACTION_VIEW)
+- Simpanan Data      : Room (SQLite) untuk resume/status tontonan/folder tersembunyi + SharedPreferences untuk tetapan
+- Cache Thumbnail    : Coil VideoFrameDecoder, had disk 45 MB (cacheDir/video_thumbs), memori 15%
+- Kebenaran Storan   : Tanpa MANAGE_EXTERNAL_STORAGE (READ_EXTERNAL_STORAGE maxSdk 32, WRITE_EXTERNAL_STORAGE maxSdk 28 untuk padam Android 8/9, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED, SAF & ACTION_VIEW)
 - Secrets GitHub     : GEMINI_API_KEY (release notes CI sahaja), KEY_ALIAS, KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD
 
 ====================================================================
@@ -53,9 +54,42 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               ├── core
 │           │               │   ├── locale
 │           │               │   │   └── LocaleHelper.kt
+│           │               │   ├── media
+│           │               │   │   ├── FormatUtils.kt
+│           │               │   │   ├── MediaPermissionHelper.kt
+│           │               │   │   └── MediaStoreScanner.kt
 │           │               │   └── prefs
 │           │               │       └── AppPreferences.kt
+│           │               ├── data
+│           │               │   ├── local
+│           │               │   │   ├── VPlayerDatabase.kt
+│           │               │   │   ├── dao
+│           │               │   │   │   └── VideoDao.kt
+│           │               │   │   └── entity
+│           │               │   │       └── VideoEntities.kt
+│           │               │   ├── model
+│           │               │   │   └── VideoModels.kt
+│           │               │   └── repository
+│           │               │       └── VideoRepository.kt
 │           │               └── ui
+│           │                   ├── components
+│           │                   │   ├── PermissionPromptCard.kt
+│           │                   │   ├── VideoInfoDialog.kt
+│           │                   │   ├── VideoRowItem.kt
+│           │                   │   └── VideoThumbnail.kt
+│           │                   ├── navigation
+│           │                   │   └── VPlayerNavGraph.kt
+│           │                   ├── screens
+│           │                   │   ├── folders
+│           │                   │   │   ├── FoldersScreen.kt
+│           │                   │   │   └── FoldersViewModel.kt
+│           │                   │   ├── player
+│           │                   │   │   └── PlayerPlaceholderScreen.kt
+│           │                   │   ├── settings
+│           │                   │   │   └── SettingsScreen.kt
+│           │                   │   └── videos
+│           │                   │       ├── VideoListScreen.kt
+│           │                   │       └── VideoListViewModel.kt
 │           │                   └── theme
 │           │                       ├── Color.kt
 │           │                       ├── Theme.kt
@@ -82,7 +116,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 ├── handoff.txt
 └── settings.gradle.kts
 
-24 directories, 25 files
+36 directories, 44 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -118,14 +152,45 @@ HANDOFF AI - PROJEK VPLAYERMY
   * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/theme/Type.kt
   * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/theme/Theme.kt
   * [DIUBAH]   handoff.txt
+- Fasa 2 (2026-12-29):
+  * [DIUBAH]   app/src/main/AndroidManifest.xml (tambah WRITE_EXTERNAL_STORAGE maxSdkVersion 28)
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/prefs/AppPreferences.kt
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/VPlayerApp.kt (Coil ImageLoader 45 MB + VideoFrameDecoder + Room + Repo)
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/MainActivity.kt (sambung VPlayerNavGraph + ACTION_VIEW)
+  * [DIUBAH]   app/src/main/res/values/strings.xml
+  * [DIUBAH]   app/src/main/res/values-ms/strings.xml
+  * [DIUBAH]   handoff.txt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/entity/VideoEntities.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/dao/VideoDao.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/VPlayerDatabase.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/model/VideoModels.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/repository/VideoRepository.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/FormatUtils.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/MediaPermissionHelper.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/MediaStoreScanner.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoThumbnail.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/PermissionPromptCard.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoInfoDialog.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoRowItem.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/navigation/VPlayerNavGraph.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/folders/FoldersViewModel.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/folders/FoldersScreen.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/videos/VideoListViewModel.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/videos/VideoListScreen.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerPlaceholderScreen.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsScreen.kt
+- Hotfix Workflow CI (2026-12-29):
+  * [DIUBAH]   .github/workflows/build-apk.yml (export APP_VERSION & VERSION_CODE dalam Langkah 3 sebelum blok Python)
+  * [DIUBAH]   handoff.txt
 
 ====================================================================
 [PELAN FASA PEMBANGUNAN BERFASA]
 ====================================================================
 - Fasa 0 : Penyediaan workflow GitHub Actions (.github/workflows/build-apk.yml) & fail handoff.txt. [SELESAI]
-- Fasa 1 : Rangka asas projek Gradle (Split ABI arm64-v8a & armeabi-v7a), AndroidManifest.xml, FileProvider, ikon adaptif, sumber teks dwibahasa BM/EN, LocaleHelper, AppPreferences, tema Gelap/AMOLED/Sistem, VPlayerApp & MainActivity rangka ujian. [SELESAI]
-- Fasa 2 : Lapisan data tempatan (Room DB untuk resume tontonan, status tontonan & folder tersembunyi; MediaStore scanner; cache thumbnail 30-50 MB; utiliti SAF & kongsi/padam Android 11+) serta Skrin Folder & Skrin Senarai Video (Senarai/Grid, carian, susun, kad Sambung Tonton).
-- Fasa 3 : Enjin main balik Media3 + sambungan FFmpeg + SurfaceView, Skrin Pemain Video penuh (gesture kecerahan/bunyi/seek, double-tap, kunci skrin, putar skrin, nisbah aspek, kelajuan, PiP, trek audio & sarikata dalaman/SRT/VTT, Bottom Sheet, auto fallback HW->SW & pengendali ralat tanpa crash).
+- Fasa 1 : Rangka asas projek Gradle (Split ABI arm64-v8a & armeabi-v7a), AndroidManifest.xml, FileProvider, ikon adaptif, dwibahasa BM/EN, LocaleHelper, AppPreferences, tema Gelap/AMOLED/Sistem, VPlayerApp & MainActivity. [SELESAI]
+- Fasa 2 : Lapisan data tempatan (Room DB resume/status/folder tersembunyi, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, kongsi & padam Android 11+), Skrin Folder (carian global, kad Sambung Tonton, susun, Senarai/Grid, sembunyi folder), Skrin Senarai Video (carian dalam folder, susun, Senarai/Grid, info/tonton/kongsi/padam), Pratonton Pemain (sedia diganti Fasa 3), Skrin Tetapan ringkas & navigasi utama. [SELESAI]
+- Hotfix CI : Pembaikan KeyError 'APP_VERSION' / 'VERSION_CODE' dalam Langkah 3 .github/workflows/build-apk.yml untuk di-push bersama Fasa 2. [SELESAI]
+- Fasa 3 : Enjin main balik Media3 + sambungan FFmpeg (NextLib) + SurfaceView, Skrin Pemain Video penuh (gesture kecerahan/bunyi/seek, double-tap, kunci skrin, putar skrin, nisbah aspek, kelajuan, PiP, trek audio & sarikata dalaman/SRT/VTT, Bottom Sheet, auto fallback HW->SW & pengendali ralat tanpa crash).
 - Fasa 4 : Skrin Tetapan (5 bahagian lengkap), diagnostik decoder perkakasan peranti, semakan kebenaran storan/pemasangan, serta modul Kemas Kini Manual dalam aplikasi (GitHubUpdateManager pilih ABI automatik dari version.json + ApkDownloadService Foreground + PARTIAL_WAKE_LOCK untuk muat turun screen-off + auto-install bebas install freeze).
 
 ====================================================================
@@ -134,12 +199,13 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 
 ### 1. SUDAH DILAKSANAKAN
 - Fasa 0: Penjanaan .github/workflows/build-apk.yml dan handoff.txt awal.
-- Fasa 1: Penjanaan penuh rangka asas Android projek VPlayerMY (com.muzrc.vplayermy) dengan Split ABI (arm64-v8a & armeabi-v7a), AGP 8.7.3, Kotlin 2.0.21, Compose BOM 2024.12.01, Media3 1.5.1, Room 2.6.1, Coil Video 2.7.0, AndroidManifest.xml (kebenaran storan API 26-35, ACTION_VIEW, PiP, FileProvider & kebenaran kemas kini), ikon adaptif vektor, dwibahasa BM/EN (LocaleHelper + values/strings.xml + values-ms/strings.xml), AppPreferences, tema Gelap/Hitam AMOLED/Ikut Sistem, dan MainActivity rangka ujian Fasa 1.
+- Fasa 1: Penjanaan penuh rangka asas Android projek VPlayerMY (com.muzrc.vplayermy) dengan Split ABI (arm64-v8a & armeabi-v7a), dwibahasa BM/EN, tema Gelap/AMOLED/Sistem.
+- Fasa 2: Penjanaan penuh pustaka video tempatan (Room DB v1, MediaStoreScanner API 26-35, MediaPermissionHelper termasuk Android 14+ akses terpilih, padam fail via MediaStore.createDeleteRequest/RecoverableSecurityException, kongsi fail, SAF OpenDocument, ACTION_VIEW, Coil VideoFrameDecoder had cache 45 MB), Skrin Folder, Skrin Senarai Video, Pratonton Pemain (ujian resume Room + buka pemain luar sementara), Skrin Tetapan ringkas (tema, bahasa, paparan lalai, imbas semula, cache thumbnail, folder tersembunyi), dan VPlayerNavGraph (Base64 URL-safe route encoding).
+- Hotfix Workflow CI: Menambah `export APP_VERSION` dan `export VERSION_CODE="$TOTAL_COMMITS"` dalam Langkah 3 `.github/workflows/build-apk.yml` sebelum blok skrip Python dijalankan supaya tidak lagi berlaku `KeyError: 'APP_VERSION'` atau `KeyError: 'VERSION_CODE'`.
 
 ### 2. SEDANG DILAKSANAKAN
-- Fasa 1 siap untuk diekstrak, di-push ke branch main melalui Termux, dan diuji binaan Split APK automatik di GitHub Actions.
+- Hotfix `.github/workflows/build-apk.yml` siap untuk diekstrak bersama Fasa 2 dan di-push sekali ke branch `main` melalui Termux bagi menguji binaan Split APK automatik di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
-- Fasa 2: Pangkalan data Room (resume & folder tersembunyi), MediaStore scanner, cache thumbnail berhad (30-50 MB), SAF & tindakan fail, Skrin Folder, Skrin Senarai Video, dan navigasi utama.
-- Fasa 3: Enjin Media3 + sambungan FFmpeg + SurfaceView dan Skrin Pemain Video penuh (gesture, kunci skrin, nisbah aspek, kelajuan, PiP, audio/sarikata, Bottom Sheet, fallback HW/SW).
-- Fasa 4: Skrin Tetapan 5 bahagian, diagnostik decoder perkakasan, serta modul Kemas Kini Manual dalam aplikasi (muat turun berterusan walau skrin off, auto-install, bebas install freeze).
+- Fasa 3: Mengintegrasikan sambungan FFmpeg (NextLib) + Media3 ExoPlayer + SurfaceView dan menggantikan PlayerPlaceholderScreen dengan Skrin Pemain Video penuh (gesture, kunci skrin, nisbah aspek, kelajuan, PiP, audio/sarikata dalaman & SRT/VTT, Bottom Sheet, fallback HW->SW).
+- Fasa 4: Melengkapkan Skrin Tetapan 5 bahagian, diagnostik decoder perkakasan, serta modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK untuk muat turun screen-off, auto-install, bebas install freeze).
