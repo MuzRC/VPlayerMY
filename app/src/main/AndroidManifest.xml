@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
-    <!-- Kebenaran Untuk Modul Kemas Kini Manual Dalam Aplikasi (Fasa 4) -->
+    <!-- Kebenaran Untuk Modul Kemas Kini Manual Dalam Aplikasi -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -52,6 +52,12 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+
+        <!-- Servis Muat Turun Kemas Kini APK Latar Depan (Berterusan Walau Skrin Off) -->
+        <service
+            android:name=".service.ApkDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

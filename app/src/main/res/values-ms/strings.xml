@@ -182,9 +182,30 @@
     <string name="player_msg_no_external_app">Tiada aplikasi pemain video luar tersedia</string>
     <string name="player_pip_unavailable">Picture-in-Picture tidak tersedia pada peranti ini atau dimatikan dalam tetapan sistem</string>
 
-    <!-- Tetapan (Ringkas Fasa 2 -> Lengkap Fasa 4) -->
+    <!-- Tetapan Fasa 4 (5 Bahagian Lengkap) -->
+    <string name="section_playback">Main Balik</string>
+    <string name="section_display">Paparan</string>
+    <string name="section_subtitles">Sarikata</string>
     <string name="section_library_storage">Pustaka &amp; Storan</string>
+    <string name="section_about">Tentang Aplikasi &amp; Kemas Kini</string>
+
+    <string name="setting_resume_behavior">Gelagat Sambung Tonton</string>
+    <string name="resume_always">Terus Sambung</string>
+    <string name="resume_ask">Tanya Dahulu</string>
+    <string name="resume_restart">Mula Semula</string>
+    <string name="setting_on_video_end">Tindakan Habis Video</string>
+    <string name="setting_auto_next_on">Main video seterusnya dalam folder</string>
+    <string name="setting_auto_next_off">Berhenti</string>
+    <string name="setting_double_tap_seek">Tempoh Lompat Double-Tap</string>
+    <string name="seconds_short">%1$ds</string>
+    <string name="setting_default_decoder">Mod Penyahkod Lalai</string>
+
     <string name="setting_default_view">Paparan Lalai</string>
+    <string name="setting_player_orientation">Orientasi Mula Pemain</string>
+    <string name="orient_start_auto_video">Auto Ikut Video</string>
+    <string name="orient_start_system">Ikut Sistem</string>
+    <string name="subtitle_preview_sample">Contoh paparan teks sarikata</string>
+
     <string name="setting_rescan_videos">Imbas Semula Pustaka Video</string>
     <string name="setting_rescan_done">Pustaka selesai diimbas (%1$d video)</string>
     <string name="setting_hidden_folders">Folder Tersembunyi</string>
@@ -195,5 +216,54 @@
     <string name="setting_cache_size">%1$s digunakan (had 45 MB)</string>
     <string name="setting_clear_cache">Kosongkan Cache</string>
     <string name="setting_cache_cleared">Cache thumbnail telah dikosongkan</string>
-    <string name="setting_phase4_note">Diagnostik decoder perkakasan, tetapan penuh main balik/sarikata, dan kemas kini manual dalam aplikasi akan ditambah dalam Fasa 4.</string>
+
+    <string name="setting_permissions_title">Semakan Kebenaran Aplikasi</string>
+    <string name="perm_item_video">Akses Video Tempatan</string>
+    <string name="perm_item_install_apk">Pasang Aplikasi Sumber Luar (Kemas Kini)</string>
+    <string name="perm_item_notifications">Notifikasi Muat Turun</string>
+    <string name="perm_status_granted">Dibenarkan</string>
+    <string name="perm_status_missing">Belum dibenarkan</string>
+
+    <!-- Diagnostik Penyahkod Perkakasan -->
+    <string name="about_engine_label">Enjin Main Balik</string>
+    <string name="about_ffmpeg_active">FFmpeg Aktif</string>
+    <string name="about_ffmpeg_missing">FFmpeg Tidak Dimuatkan</string>
+    <string name="about_hw_summary_label">Penyahkod Perkakasan (HW)</string>
+    <string name="about_hw_summary_value">%1$d penyahkod video HW (%2$s)</string>
+    <string name="about_btn_view_decoders">Semak Penyahkod Peranti</string>
+    <string name="about_decoders_dialog_title">Ringkasan Penyahkod Peranti</string>
+    <string name="about_decoders_counts">Video HW: %1$d • Video SW: %2$d • Audio: %3$d</string>
+    <string name="about_ffmpeg_fallback_only">Guna sandaran perisian FFmpeg</string>
+
+    <!-- Kemas Kini Manual Dalam Aplikasi (Muat Turun Skrin Off + Auto-Install) -->
+    <string name="update_manual_subtitle">Menyemak GitHub Releases, memilih ABI peranti secara automatik, meneruskan muat turun walau skrin padam, dan melancarkan pemasangan apabila selesai.</string>
+    <string name="update_dialog_checking">Menyemak Kemas Kini</string>
+    <string name="update_checking_github">Menghubungi GitHub Releases…</string>
+    <string name="update_dialog_up_to_date">Sudah Versi Terkini</string>
+    <string name="update_up_to_date_body">Anda sudah menggunakan versi terkini VPlayerMY (v%1$s, binaan %2$d).</string>
+    <string name="update_dialog_available">Kemas Kini Tersedia: v%1$s</string>
+    <string name="update_version_compare">Semasa: v%1$s (#%2$d) → Terkini: v%3$s (#%4$d)</string>
+    <string name="update_abi_selected">ABI Dipilih: %1$s</string>
+    <string name="update_release_notes_label">Nota Keluaran</string>
+    <string name="update_btn_download_install">Muat Turun &amp; Pasang</string>
+    <string name="update_btn_view_progress">Lihat Kemajuan Muat Turun</string>
+    <string name="update_btn_install_now">Pasang Sekarang</string>
+    <string name="update_btn_allow_install">Benarkan Pemasangan APK</string>
+    <string name="update_dialog_downloading">Memuat Turun v%1$s</string>
+    <string name="update_screen_off_hint">Muat turun berjalan melalui servis latar depan dan diteruskan walaupun skrin dimatikan.</string>
+    <string name="update_dialog_ready">Sedia Dipasang: v%1$s</string>
+    <string name="update_ready_body">Fail APK telah siap dimuat turun dan disahkan. Ketik Pasang Sekarang jika pemasang tidak dibuka secara automatik.</string>
+    <string name="update_perm_install_needed">Kebenaran memasang aplikasi daripada sumber ini diperlukan sebelum pemasangan boleh dimulakan.</string>
+    <string name="update_dialog_failed">Kemas Kini Gagal</string>
+    <string name="update_check_error_body">Gagal menyemak kemas kini: %1$s</string>
+    <string name="update_err_corrupt_apk">Fail APK yang dimuat turun tidak lengkap atau rosak</string>
+    <string name="update_err_download_failed">Muat turun gagal</string>
+    <string name="update_err_install_launch">Tidak dapat melancarkan pemasang aplikasi Android</string>
+    <string name="update_channel_download">Muat Turun Kemas Kini</string>
+    <string name="update_channel_ready">Kemas Kini Sedia</string>
+    <string name="update_notif_connecting">Menyambung ke pelayan…</string>
+    <string name="update_notif_downloading_title">Memuat turun VPlayerMY v%1$s</string>
+    <string name="update_notif_ready_title">VPlayerMY v%1$s sedia dipasang</string>
+    <string name="update_notif_ready_body">Muat turun selesai. Ketik untuk pasang kemas kini.</string>
+    <string name="update_notif_failed_title">Gagal memuat turun VPlayerMY v%1$s</string>
 </resources>

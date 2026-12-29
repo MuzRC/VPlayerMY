@@ -182,9 +182,30 @@
     <string name="player_msg_no_external_app">No external video app available</string>
     <string name="player_pip_unavailable">Picture-in-Picture is not available on this device or disabled in system settings</string>
 
-    <!-- Settings (Phase 2 Lite -> Expanded in Phase 4) -->
+    <!-- Phase 4 Settings (5 Complete Sections) -->
+    <string name="section_playback">Playback</string>
+    <string name="section_display">Display</string>
+    <string name="section_subtitles">Subtitles</string>
     <string name="section_library_storage">Library &amp; Storage</string>
+    <string name="section_about">About App &amp; Updates</string>
+
+    <string name="setting_resume_behavior">Resume Behavior</string>
+    <string name="resume_always">Always Resume</string>
+    <string name="resume_ask">Ask First</string>
+    <string name="resume_restart">Start Over</string>
+    <string name="setting_on_video_end">When Video Ends</string>
+    <string name="setting_auto_next_on">Play next video in folder</string>
+    <string name="setting_auto_next_off">Stop playback</string>
+    <string name="setting_double_tap_seek">Double-Tap Skip Duration</string>
+    <string name="seconds_short">%1$ds</string>
+    <string name="setting_default_decoder">Default Decoder Mode</string>
+
     <string name="setting_default_view">Default View Mode</string>
+    <string name="setting_player_orientation">Player Start Orientation</string>
+    <string name="orient_start_auto_video">Auto by Video</string>
+    <string name="orient_start_system">Follow System</string>
+    <string name="subtitle_preview_sample">Sample subtitle preview text</string>
+
     <string name="setting_rescan_videos">Rescan Video Library</string>
     <string name="setting_rescan_done">Library rescanned (%1$d videos)</string>
     <string name="setting_hidden_folders">Hidden Folders</string>
@@ -195,5 +216,54 @@
     <string name="setting_cache_size">%1$s used (45 MB max)</string>
     <string name="setting_clear_cache">Clear Cache</string>
     <string name="setting_cache_cleared">Thumbnail cache cleared</string>
-    <string name="setting_phase4_note">Decoder diagnostics, full playback/subtitle controls, and manual in-app updater will be added in Phase 4.</string>
+
+    <string name="setting_permissions_title">App Permissions</string>
+    <string name="perm_item_video">Local Video Access</string>
+    <string name="perm_item_install_apk">Install Unknown Apps (Updater)</string>
+    <string name="perm_item_notifications">Download Notifications</string>
+    <string name="perm_status_granted">Granted</string>
+    <string name="perm_status_missing">Not granted</string>
+
+    <!-- Hardware Decoder Diagnostics -->
+    <string name="about_engine_label">Playback Engine</string>
+    <string name="about_ffmpeg_active">FFmpeg Active</string>
+    <string name="about_ffmpeg_missing">FFmpeg Not Loaded</string>
+    <string name="about_hw_summary_label">Hardware Decoders</string>
+    <string name="about_hw_summary_value">%1$d HW video decoders (%2$s)</string>
+    <string name="about_btn_view_decoders">Inspect Device Decoders</string>
+    <string name="about_decoders_dialog_title">Device Decoder Summary</string>
+    <string name="about_decoders_counts">HW Video: %1$d • SW Video: %2$d • Audio: %3$d</string>
+    <string name="about_ffmpeg_fallback_only">Uses FFmpeg Software fallback</string>
+
+    <!-- Manual In-App Updater (Screen-Off Download + Auto-Install) -->
+    <string name="update_manual_subtitle">Checks GitHub Releases, automatically picks your device ABI, continues downloading even with screen off, and launches install when complete.</string>
+    <string name="update_dialog_checking">Checking for Updates</string>
+    <string name="update_checking_github">Contacting GitHub Releases…</string>
+    <string name="update_dialog_up_to_date">Up to Date</string>
+    <string name="update_up_to_date_body">You are already running the latest version of VPlayerMY (v%1$s, build %2$d).</string>
+    <string name="update_dialog_available">Update Available: v%1$s</string>
+    <string name="update_version_compare">Current: v%1$s (#%2$d) → Latest: v%3$s (#%4$d)</string>
+    <string name="update_abi_selected">Matched ABI: %1$s</string>
+    <string name="update_release_notes_label">Release Notes</string>
+    <string name="update_btn_download_install">Download &amp; Install</string>
+    <string name="update_btn_view_progress">View Download Progress</string>
+    <string name="update_btn_install_now">Install Now</string>
+    <string name="update_btn_allow_install">Allow Install Permission</string>
+    <string name="update_dialog_downloading">Downloading v%1$s</string>
+    <string name="update_screen_off_hint">Download runs as a foreground service and continues even if you turn off the screen.</string>
+    <string name="update_dialog_ready">Ready to Install v%1$s</string>
+    <string name="update_ready_body">The APK package has been downloaded and verified. Tap Install Now if the installer did not open automatically.</string>
+    <string name="update_perm_install_needed">Permission to install apps from this source is required before installation can begin.</string>
+    <string name="update_dialog_failed">Update Failed</string>
+    <string name="update_check_error_body">Could not check for updates: %1$s</string>
+    <string name="update_err_corrupt_apk">Downloaded APK appears incomplete or invalid</string>
+    <string name="update_err_download_failed">Download failed</string>
+    <string name="update_err_install_launch">Unable to launch Android package installer</string>
+    <string name="update_channel_download">Update Download</string>
+    <string name="update_channel_ready">Update Ready</string>
+    <string name="update_notif_connecting">Connecting to server…</string>
+    <string name="update_notif_downloading_title">Downloading VPlayerMY v%1$s</string>
+    <string name="update_notif_ready_title">VPlayerMY v%1$s ready to install</string>
+    <string name="update_notif_ready_body">Download complete. Tap to install update.</string>
+    <string name="update_notif_failed_title">Failed to download VPlayerMY v%1$s</string>
 </resources>

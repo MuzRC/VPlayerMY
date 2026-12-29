@@ -29,6 +29,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 - R8 / Minify        : isMinifyEnabled = false dahulu untuk MVP v1.0 (proguard-rules.pro sedia)
 - Simpanan Data      : Room (SQLite) untuk resume/status tontonan/folder tersembunyi + SharedPreferences untuk tetapan
 - Cache Thumbnail    : Coil VideoFrameDecoder, had disk 45 MB (cacheDir/video_thumbs), memori 15%
+- Kemas Kini Manual  : LENGKAP (Semakan manual version.json GitHub + padanan ABI automatik + ApkDownloadService Foreground dataSync + PARTIAL_WAKE_LOCK berterusan walau skrin off + pengesahan integriti APK di IO thread + auto-install selepas siap + bebas install freeze)
 - Kebenaran Storan   : Tanpa MANAGE_EXTERNAL_STORAGE (READ_EXTERNAL_STORAGE maxSdk 32, WRITE_EXTERNAL_STORAGE maxSdk 28 untuk padam Android 8/9, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED, SAF & ACTION_VIEW)
 - Secrets GitHub     : GEMINI_API_KEY (release notes CI sahaja), KEY_ALIAS, KEY_PASSWORD, KEYSTORE_BASE64, STORE_PASSWORD
 
@@ -52,6 +53,8 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               ├── MainActivity.kt
 │           │               ├── VPlayerApp.kt
 │           │               ├── core
+│           │               │   ├── diagnostics
+│           │               │   │   └── HardwareDecoderDiagnostics.kt
 │           │               │   ├── locale
 │           │               │   │   └── LocaleHelper.kt
 │           │               │   ├── media
@@ -61,8 +64,11 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               │   ├── player
 │           │               │   │   ├── PipController.kt
 │           │               │   │   └── PlayerEngineHelper.kt
-│           │               │   └── prefs
-│           │               │       └── AppPreferences.kt
+│           │               │   ├── prefs
+│           │               │   │   └── AppPreferences.kt
+│           │               │   └── updater
+│           │               │       ├── ApkInstallerHelper.kt
+│           │               │       └── GitHubUpdateManager.kt
 │           │               ├── data
 │           │               │   ├── local
 │           │               │   │   ├── VPlayerDatabase.kt
@@ -74,9 +80,12 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │               │   │   └── VideoModels.kt
 │           │               │   └── repository
 │           │               │       └── VideoRepository.kt
+│           │               ├── service
+│           │               │   └── ApkDownloadService.kt
 │           │               └── ui
 │           │                   ├── components
 │           │                   │   ├── PermissionPromptCard.kt
+│           │                   │   ├── UpdateDialog.kt
 │           │                   │   ├── VideoInfoDialog.kt
 │           │                   │   ├── VideoRowItem.kt
 │           │                   │   └── VideoThumbnail.kt
@@ -91,7 +100,8 @@ HANDOFF AI - PROJEK VPLAYERMY
 │           │                   │   │   ├── PlayerSheetsAndDialogs.kt
 │           │                   │   │   └── PlayerViewModel.kt
 │           │                   │   ├── settings
-│           │                   │   │   └── SettingsScreen.kt
+│           │                   │   │   ├── SettingsScreen.kt
+│           │                   │   │   └── SettingsViewModel.kt
 │           │                   │   └── videos
 │           │                   │       ├── VideoListScreen.kt
 │           │                   │       └── VideoListViewModel.kt
@@ -123,7 +133,7 @@ HANDOFF AI - PROJEK VPLAYERMY
 ├── handoff.txt
 └── settings.gradle.kts
 
-38 directories, 49 files
+41 directories, 55 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -135,108 +145,61 @@ HANDOFF AI - PROJEK VPLAYERMY
   * [DITAMBAH] .github/workflows/build-apk.yml
   * [DITAMBAH] handoff.txt
 - Fasa 1 (2026-12-29):
-  * [DITAMBAH] settings.gradle.kts
-  * [DITAMBAH] build.gradle.kts
-  * [DITAMBAH] gradle.properties
-  * [DITAMBAH] gradle/libs.versions.toml
-  * [DITAMBAH] app/build.gradle.kts
-  * [DITAMBAH] app/proguard-rules.pro
-  * [DITAMBAH] app/src/main/AndroidManifest.xml
-  * [DITAMBAH] app/src/main/res/xml/file_paths.xml
-  * [DITAMBAH] app/src/main/res/values/colors.xml
-  * [DITAMBAH] app/src/main/res/values/themes.xml
-  * [DITAMBAH] app/src/main/res/values/strings.xml
-  * [DITAMBAH] app/src/main/res/values-ms/strings.xml
-  * [DITAMBAH] app/src/main/res/drawable/ic_launcher_background.xml
-  * [DITAMBAH] app/src/main/res/drawable/ic_launcher_foreground.xml
-  * [DITAMBAH] app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-  * [DITAMBAH] app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/VPlayerApp.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/MainActivity.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/locale/LocaleHelper.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/prefs/AppPreferences.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/theme/Color.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/theme/Type.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/theme/Theme.kt
+  * [DITAMBAH] settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, app/build.gradle.kts, app/proguard-rules.pro, AndroidManifest.xml, res/xml/file_paths.xml, sumber warna/tema/ikon/teks, VPlayerApp.kt, MainActivity.kt, LocaleHelper.kt, AppPreferences.kt, ui/theme/*
   * [DIUBAH]   handoff.txt
 - Fasa 2 (2026-12-29):
-  * [DIUBAH]   app/src/main/AndroidManifest.xml (tambah WRITE_EXTERNAL_STORAGE maxSdkVersion 28)
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/prefs/AppPreferences.kt
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/VPlayerApp.kt (Coil ImageLoader 45 MB + VideoFrameDecoder + Room + Repo)
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/MainActivity.kt (sambung VPlayerNavGraph + ACTION_VIEW)
-  * [DIUBAH]   app/src/main/res/values/strings.xml
-  * [DIUBAH]   app/src/main/res/values-ms/strings.xml
-  * [DIUBAH]   handoff.txt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/entity/VideoEntities.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/dao/VideoDao.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/local/VPlayerDatabase.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/model/VideoModels.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/data/repository/VideoRepository.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/FormatUtils.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/MediaPermissionHelper.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/media/MediaStoreScanner.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoThumbnail.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/PermissionPromptCard.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoInfoDialog.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/VideoRowItem.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/navigation/VPlayerNavGraph.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/folders/FoldersViewModel.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/folders/FoldersScreen.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/videos/VideoListViewModel.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/videos/VideoListScreen.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerPlaceholderScreen.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsScreen.kt
-- Hotfix Workflow CI #1 (2026-12-29):
-  * [DIUBAH]   .github/workflows/build-apk.yml (export APP_VERSION & VERSION_CODE dalam Langkah 3)
-  * [DIUBAH]   handoff.txt
-- Hotfix Workflow CI #2 (2026-12-29):
-  * [DIUBAH]   .github/workflows/build-apk.yml (Langkah 5 Python regex versionName; Langkah 6 Gradle Wrapper 8.11.1 terasing; Langkah 8 penapis '*-signed.apk'; Langkah 10 --autostash)
-  * [DIUBAH]   handoff.txt
+  * [DIUBAH]   AndroidManifest.xml, AppPreferences.kt, VPlayerApp.kt, MainActivity.kt, strings.xml (EN & MS), handoff.txt
+  * [DITAMBAH] Room DB (VideoEntities, VideoDao, VPlayerDatabase), VideoModels, VideoRepository, FormatUtils, MediaPermissionHelper, MediaStoreScanner, komponen UI, VPlayerNavGraph, FoldersScreen/VM, VideoListScreen/VM, PlayerPlaceholderScreen, SettingsScreen
+- Hotfix Workflow CI #1 & #2 (2026-12-29):
+  * [DIUBAH]   .github/workflows/build-apk.yml, handoff.txt
 - Fasa 3 (2026-12-29):
-  * [DIUBAH]   gradle/libs.versions.toml (tambah nextlib-media3ext 1.5.1-0.9.0)
-  * [DIUBAH]   app/build.gradle.kts (tambah implementation(libs.nextlib.media3ext))
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/MainActivity.kt (sokongan PiP natif API 26+ & RemoteAction Play/Pause)
-  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/navigation/VPlayerNavGraph.kt (sambung PlayerScreen + folderId)
+  * [DIUBAH]   gradle/libs.versions.toml, app/build.gradle.kts, MainActivity.kt, VPlayerNavGraph.kt, strings.xml (EN & MS), handoff.txt
+  * [DITAMBAH] view_player_surface.xml, PipController.kt, PlayerEngineHelper.kt, PlayerViewModel.kt, PlayerSheetsAndDialogs.kt, PlayerScreen.kt
+  * [DIPADAM]  PlayerPlaceholderScreen.kt
+- Hotfix Dependensi Fasa 3 (2026-12-29):
+  * [DIUBAH]   gradle/libs.versions.toml (media3 1.7.1, nextlib 1.7.1-0.9.0), settings.gradle.kts (hadkan JitPack ke com.github.*), handoff.txt
+- Fasa 4 (2026-12-29):
+  * [DIUBAH]   app/src/main/AndroidManifest.xml (daftar ApkDownloadService dengan foregroundServiceType="dataSync")
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/core/prefs/AppPreferences.kt (tambah PlayerStartOrientation & StateFlow reaktif penuh)
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt (guna PlayerStartOrientation semasa membuka video)
+  * [DIUBAH]   app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsScreen.kt (lengkap 5 bahagian: Main Balik, Paparan, Sarikata + pratonton, Pustaka/Storan/Kebenaran, Tentang Aplikasi + Diagnostik Decoder + Kemas Kini Manual)
   * [DIUBAH]   app/src/main/res/values/strings.xml
   * [DIUBAH]   app/src/main/res/values-ms/strings.xml
   * [DIUBAH]   handoff.txt
-  * [DITAMBAH] app/src/main/res/layout/view_player_surface.xml
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PipController.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/player/PlayerEngineHelper.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerViewModel.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerSheetsAndDialogs.kt
-  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerScreen.kt
-  * [DIPADAM]  app/src/main/java/com/muzrc/vplayermy/ui/screens/player/PlayerPlaceholderScreen.kt
-- Hotfix Dependensi Fasa 3 (2026-12-29):
-  * [DIUBAH]   gradle/libs.versions.toml (selaraskan media3 = 1.7.1 dan nextlib = 1.7.1-0.9.0 mengikut senarai Maven Central)
-  * [DIUBAH]   settings.gradle.kts (hadkan repositori jitpack.io kepada kumpulan com.github.* sahaja bagi mengelak HTTP 401 Unauthorized)
-  * [DIUBAH]   handoff.txt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/diagnostics/HardwareDecoderDiagnostics.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/updater/GitHubUpdateManager.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/core/updater/ApkInstallerHelper.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/service/ApkDownloadService.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/components/UpdateDialog.kt
+  * [DITAMBAH] app/src/main/java/com/muzrc/vplayermy/ui/screens/settings/SettingsViewModel.kt
 
 ====================================================================
 [PELAN FASA PEMBANGUNAN BERFASA]
 ====================================================================
-- Fasa 0 : Penyediaan workflow GitHub Actions (.github/workflows/build-apk.yml) & fail handoff.txt. [SELESAI]
-- Fasa 1 : Rangka asas projek Gradle (Split ABI arm64-v8a & armeabi-v7a), AndroidManifest.xml, FileProvider, ikon adaptif, dwibahasa BM/EN, LocaleHelper, AppPreferences, tema Gelap/AMOLED/Sistem, VPlayerApp & MainActivity. [SELESAI]
-- Fasa 2 : Lapisan data tempatan (Room DB, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, kongsi & padam Android 11+), Skrin Folder, Skrin Senarai Video, Skrin Tetapan ringkas & navigasi utama. [SELESAI]
-- Hotfix CI #1 & #2 : Pembaikan KeyError env, tanda petikan versionName, Gradle Wrapper 8.11.1 terasing, penapis *-signed.apk, dan rebase --autostash. [SELESAI]
-- Fasa 3 : Enjin main balik Media3 + sambungan FFmpeg (NextLib) + SurfaceView, Skrin Pemain Video penuh (gesture, double-tap, kunci skrin, putar skrin, nisbah aspek, kelajuan, PiP, trek audio & sarikata dalaman/SRT/VTT, Bottom Sheet, lencana HW/SW, auto fallback HW->SW & pengendali ralat tanpa crash). [SELESAI]
-- Hotfix Dependensi Fasa 3 : Penyelarasan Media3 1.7.1 & NextLib 1.7.1-0.9.0 (Maven Central) serta penapis repositori JitPack. [SELESAI]
-- Fasa 4 : Skrin Tetapan (5 bahagian lengkap: Main Balik, Paparan, Sarikata, Pustaka & Storan, Tentang Aplikasi), diagnostik decoder perkakasan peranti, semakan kebenaran storan/pemasangan, serta modul Kemas Kini Manual dalam aplikasi (GitHubUpdateManager pilih ABI automatik dari version.json + ApkDownloadService Foreground + PARTIAL_WAKE_LOCK untuk muat turun screen-off + auto-install bebas install freeze).
+- Fasa 0 : Workflow GitHub Actions & handoff.txt. [SELESAI]
+- Fasa 1 : Rangka asas Gradle (Split ABI), Manifest, ikon, dwibahasa BM/EN, tema Gelap/AMOLED/Sistem. [SELESAI]
+- Fasa 2 : Room DB, MediaStore scanner, cache thumbnail Coil 45 MB, SAF/ACTION_VIEW, Skrin Folder & Senarai Video. [SELESAI]
+- Fasa 3 : Enjin pemain Media3 1.7.1 + NextLib FFmpeg 1.7.1-0.9.0 + SurfaceView, gesture, kunci skrin, PiP, audio/sarikata & fallback HW/SW. [SELESAI]
+- Fasa 4 : Skrin Tetapan 5 bahagian lengkap, diagnostik penyahkod perkakasan peranti, semakan kebenaran, dan modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK screen-off + padanan ABI automatik + auto-install bebas install freeze). [SELESAI]
 
 ====================================================================
 REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ====================================================================
 
 ### 1. SUDAH DILAKSANAKAN
-- Fasa 0, Fasa 1, Fasa 2, Hotfix CI #1 & #2, dan Fasa 3 selesai.
-- Hotfix Dependensi Fasa 3 (Pilihan 1):
-  * Mengesahkan melalui Maven Central bahawa siri NextLib 1.7-1.9 bermula dengan 1.7.1-0.9.0 (tiada 1.5.1-0.9.0).
-  * Mengemas kini gradle/libs.versions.toml kepada media3 = "1.7.1" dan nextlib = "1.7.1-0.9.0" supaya kekal pada baris enjin 0.9.0 yang selaras dengan PlayerEngineHelper.kt dan sasaran compileSdk 35 tanpa mengubah kod pemain.
-  * Menambah penapis content includeGroupByRegex("com\\.github\\..*") pada blok jitpack.io dalam settings.gradle.kts supaya Gradle tidak menghantar permintaan io.github.* ke JitPack dan mencetuskan HTTP 401 Unauthorized.
-  * Mengemas kini handoff.txt dengan 9 peraturan teras kekal serta rekod perubahan fail terkini.
+- Fasa 0, Fasa 1, Fasa 2, Hotfix CI #1 & #2, Fasa 3, dan Hotfix Dependensi Fasa 3 selesai.
+- Fasa 4 (Penutup MVP v1.0):
+  * Menambah HardwareDecoderDiagnostics.kt untuk mengimbas MediaCodecList peranti (API 26-35) bagi menyemak sokongan HW/SW H.264, H.265/HEVC, VP9, AV1, VP8, MPEG-4 serta status NextLib FFmpeg.
+  * Menambah GitHubUpdateManager.kt untuk menyemak version.json daripada GitHub secara manual, membandingkan versionCode dengan BuildConfig.VERSION_CODE, dan memadankan URL APK terbaik mengikut Build.SUPPORTED_ABIS (arm64-v8a / armeabi-v7a / universal).
+  * Menambah ApkInstallerHelper.kt & ApkDownloadService.kt (Foreground Service dataSync + PARTIAL_WAKE_LOCK 15 minit supaya muat turun berterusan walau skrin padam, sokongan lencongan HTTP eksplisit, penulisan fail .tmp atomik & pengesahan pengepala ZIP/APK pada thread IO, notifikasi sedia pasang untuk skrin padam, dan auto-install automatik tanpa membekukan UI).
+  * Mendaftarkan ApkDownloadService dalam AndroidManifest.xml.
+  * Menambah PlayerStartOrientation (Auto Ikut Video / Landskap / Ikut Sistem) dalam AppPreferences.kt dan menyambungkannya ke PlayerViewModel.kt.
+  * Menambah UpdateDialog.kt, SettingsViewModel.kt, dan melengkapkan SettingsScreen.kt dengan kesemua 5 bahagian pelan MVP v1.0 (Main Balik, Paparan, Sarikata + pratonton langsung, Pustaka/Storan/Semakan Kebenaran, Tentang Aplikasi + Dialog Penyahkod Peranti + Butang Kemas Kini Manual).
+  * Melengkapkan sumber teks dwibahasa penuh dalam values/strings.xml (EN) dan values-ms/strings.xml (BM).
 
 ### 2. SEDANG DILAKSANAKAN
-- Hotfix Dependensi Fasa 3 siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji kompilasi penuh Split APK (arm64-v8a & armeabi-v7a) di GitHub Actions.
+- Fasa 4 (Penutup MVP v1.0) siap untuk diekstrak ke repositori VPlayerMY, di-push ke branch main melalui Termux, dan diuji binaan Split APK penuh di GitHub Actions serta ujian harian pada Realme 9i dan tablet Android 8 (termasuk ujian kemas kini manual dalam aplikasi apabila binaan seterusnya diterbitkan).
 
-### 3. DALAM PERANCANGAN
-- Fasa 4: Melengkapkan Skrin Tetapan 5 bahagian (Main Balik, Paparan, Sarikata, Pustaka & Storan, Tentang Aplikasi), diagnostik decoder perkakasan peranti, serta modul Kemas Kini Manual dalam aplikasi (Foreground Service + PARTIAL_WAKE_LOCK untuk muat turun screen-off, pilihan ABI automatik dari version.json, auto-install selepas muat turun selesai, bebas install freeze).
+### 3. DALAM PERANCANGAN (FASA 2 PRODUK / PASCA-MVP v1.0)
+- Ujian lapangan penuh MVP v1.0 pada Realme 9i (arm64-v8a) dan tablet Android 8 (MediaTek) serta pembaikan pepijat jika ditemui.
+- Ciri Pasca-MVP (jika diperlukan kelak): Main balik audio latar belakang, playlist tersuai/kegemaran, SMB/WebDAV, penyelarasan masa sarikata (+/- saat), ulang A-B, dan pengaktifan R8 minification selepas ujian penuh.

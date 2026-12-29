@@ -12,6 +12,7 @@ import com.muzrc.vplayermy.core.player.ExternalSubtitle
 import com.muzrc.vplayermy.core.player.OrientationMode
 import com.muzrc.vplayermy.core.prefs.AppPreferences
 import com.muzrc.vplayermy.core.prefs.DecoderPreference
+import com.muzrc.vplayermy.core.prefs.PlayerStartOrientation
 import com.muzrc.vplayermy.core.prefs.ResumeBehavior
 import com.muzrc.vplayermy.core.prefs.SubtitleBgStyle
 import com.muzrc.vplayermy.data.model.VideoItem
@@ -57,7 +58,12 @@ class PlayerViewModel(
     private val _aspectMode = MutableStateFlow(AspectMode.FIT)
     val aspectMode: StateFlow<AspectMode> = _aspectMode.asStateFlow()
 
-    private val _orientationMode = MutableStateFlow(OrientationMode.AUTO)
+    private val _orientationMode = MutableStateFlow(
+        when (preferences.playerStartOrientation) {
+            PlayerStartOrientation.LANDSCAPE -> OrientationMode.LANDSCAPE
+            PlayerStartOrientation.AUTO_VIDEO, PlayerStartOrientation.SYSTEM -> OrientationMode.AUTO
+        }
+    )
     val orientationMode: StateFlow<OrientationMode> = _orientationMode.asStateFlow()
 
     private val _playbackSpeed = MutableStateFlow(1.0f)
@@ -82,6 +88,7 @@ class PlayerViewModel(
         get() = preferences.autoPlayNext
 
     private var savedResumeCursorMs: Long = 0L
+    private var userManuallyRotated: Boolean = false
 
     init {
         loadPlaylistAndStart(initialUri)
@@ -113,6 +120,16 @@ class PlayerViewModel(
             if (titleHint.isNotBlank() && queried.title.isBlank()) {
                 queried.copy(title = titleHint)
             } else queried
+        }
+
+        if (!userManuallyRotated && preferences.playerStartOrientation == PlayerStartOrientation.AUTO_VIDEO) {
+            if (resolved.width > 0 && resolved.height > 0) {
+                _orientationMode.value = if (resolved.width >= resolved.height) {
+                    OrientationMode.LANDSCAPE
+                } else {
+                    OrientationMode.PORTRAIT
+                }
+            }
         }
 
         val progress = repository.getProgress(uriString)
@@ -242,7 +259,20 @@ class PlayerViewModel(
     }
 
     fun updateDecoderInfo(transform: (DecoderRuntimeInfo) -> DecoderRuntimeInfo) {
-        _decoderInfo.value = transform(_decoderInfo.value)
+        val updated = transform(_decoderInfo.value)
+        _decoderInfo.value = updated
+        if (!userManuallyRotated &&
+            preferences.playerStartOrientation == PlayerStartOrientation.AUTO_VIDEO &&
+            _orientationMode.value == OrientationMode.AUTO &&
+            updated.videoWidth > 0 &&
+            updated.videoHeight > 0
+        ) {
+            _orientationMode.value = if (updated.videoWidth >= updated.videoHeight) {
+                OrientationMode.LANDSCAPE
+            } else {
+                OrientationMode.PORTRAIT
+            }
+        }
     }
 
     fun cycleAspectMode() {
@@ -250,6 +280,7 @@ class PlayerViewModel(
     }
 
     fun cycleOrientationMode() {
+        userManuallyRotated = true
         _orientationMode.value = _orientationMode.value.next()
     }
 
