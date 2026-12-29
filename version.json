@@ -1,10 +1,10 @@
 {
-  "latestVersion": "1.0.5",
-  "versionCode": 5,
-  "releaseNotes": "### VPlayerMY v1.0.5\nBinaan automatik untuk commit build #5.\n\n#### Perubahan Terkini:\n* fix(ci): baiki versionName, Gradle wrapper 8.11.1, penapis APK dan rebase autostash (bf3454f)\n* feat(fasa2): pustaka video tempatan dan fix export APP_VERSION workflow (c6688e4)\n* feat(fasa1): rangka asas projek VPlayerMY, Split ABI, dwibahasa dan tema AMOLED (6b7f7bb)\n* chore: inisialisasi workflow build-apk.yml dan handoff.txt Fasa 0 (0d2362a)\n* Initial commit (2f7ae39)",
-  "downloadUrl": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.5/VPlayerMY-v1.0.5-arm64-v8a-signed.apk",
+  "latestVersion": "1.0.8",
+  "versionCode": 8,
+  "releaseNotes": "### VPlayerMY v1.0.8\nBinaan automatik untuk commit build #8.\n\n#### Perubahan Terkini:\n* fix(deps): selaraskan Media3 1.7.1, NextLib 1.7.1-0.9.0 dan hadkan JitPack (c5a68ff)\n* feat(fasa3): enjin pemain Media3 + NextLib FFmpeg, SurfaceView, gesture, sarikata dan PiP (e415715)\n* chore: kemaskini version.json ke v1.0.5 (build 5) [skip ci] (35f0412)\n* fix(ci): baiki versionName, Gradle wrapper 8.11.1, penapis APK dan rebase autostash (bf3454f)\n* feat(fasa2): pustaka video tempatan dan fix export APP_VERSION workflow (c6688e4)\n* feat(fasa1): rangka asas projek VPlayerMY, Split ABI, dwibahasa dan tema AMOLED (6b7f7bb)\n* chore: inisialisasi workflow build-apk.yml dan handoff.txt Fasa 0 (0d2362a)\n* Initial commit (2f7ae39)",
+  "downloadUrl": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.8/VPlayerMY-v1.0.8-arm64-v8a-signed.apk",
   "abiUrls": {
-    "arm64-v8a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.5/VPlayerMY-v1.0.5-arm64-v8a-signed.apk",
-    "armeabi-v7a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.5/VPlayerMY-v1.0.5-armeabi-v7a-signed.apk"
+    "arm64-v8a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.8/VPlayerMY-v1.0.8-arm64-v8a-signed.apk",
+    "armeabi-v7a": "https://github.com/MuzRC/VPlayerMY/releases/download/v1.0.8/VPlayerMY-v1.0.8-armeabi-v7a-signed.apk"
   }
 }
